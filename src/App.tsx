@@ -1,122 +1,334 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { About } from './components/About'
+import { ContrastChecker } from './components/ContrastChecker'
+import { ExportPanel } from './components/ExportPanel'
+import { Footer } from './components/Footer'
+import { Header } from './components/Header'
+import { ImageDropzone } from './components/ImageDropzone'
+import { ImageStage } from './components/ImageStage'
+import { PalettePanel } from './components/PalettePanel'
+import { Toast } from './components/Toast'
+import { copyText } from './lib/clipboard'
+import type { VisionType } from './lib/colorblind'
+import { contrastReport } from './lib/contrast'
+import { buildPaletteDocument, type PaletteDocument } from './lib/export'
+import { loadImageSource, type LoadedImage } from './lib/image'
+import {
+  extractPalette,
+  paletteFromHexes,
+  pickContrastPair,
+  type PaletteColor,
+} from './lib/palette'
+import { buildShareUrl, encodeShareState, readShareHash } from './lib/share'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+type SourceState = {
+  loaded: LoadedImage
+  name: string
+  url: string
 }
 
-export default App
+const DEFAULT_COUNT = 6
+const MAX_FILE_BYTES = 20 * 1024 * 1024
+const DEFAULT_FOREGROUND = '#141414'
+const DEFAULT_BACKGROUND = '#f4f1e8'
+
+function isImageFile(file: File): boolean {
+  if (file.type.startsWith('image/')) return true
+  return /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(file.name)
+}
+
+export default function App() {
+  const [initialShare] = useState(() => readShareHash(window.location.hash))
+  const [source, setSource] = useState<SourceState | null>(null)
+  const [palette, setPalette] = useState<PaletteColor[]>(() =>
+    initialShare ? paletteFromHexes(initialShare.colors) : [],
+  )
+  const [mode, setMode] = useState<VisionType>(() => initialShare?.mode ?? 'normal')
+  const [count, setCount] = useState(DEFAULT_COUNT)
+  const [foreground, setForeground] = useState(
+    () => initialShare?.foreground ?? DEFAULT_FOREGROUND,
+  )
+  const [background, setBackground] = useState(
+    () => initialShare?.background ?? DEFAULT_BACKGROUND,
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const blobUrlRef = useRef<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  const notify = useCallback((message: string) => {
+    setToast(message)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current)
+    },
+    [],
+  )
+
+  const openImage = useCallback(
+    async (url: string, name: string, revokeUrl: boolean) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const loaded = await loadImageSource(url)
+        const next = extractPalette(loaded.data, count)
+        const pair = pickContrastPair(next)
+
+        if (blobUrlRef.current && blobUrlRef.current !== url) {
+          URL.revokeObjectURL(blobUrlRef.current)
+          blobUrlRef.current = null
+        }
+        if (revokeUrl) blobUrlRef.current = url
+
+        setSource({ loaded, name, url })
+        setPalette(next)
+        setForeground(pair.foreground)
+        setBackground(pair.background)
+      } catch (cause) {
+        if (revokeUrl) URL.revokeObjectURL(url)
+        setError(cause instanceof Error ? cause.message : 'That image could not be opened.')
+      } finally {
+        setLoading(false)
+      }
+    },
+    [count],
+  )
+
+  const handleFile = useCallback(
+    (file: File) => {
+      if (!isImageFile(file)) {
+        setError('That file is not an image. Try a PNG, JPG, WebP or SVG.')
+        return
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        setError('That image is over 20 MB. Try a smaller one so the browser stays snappy.')
+        return
+      }
+      const url = URL.createObjectURL(file)
+      void openImage(url, file.name, true)
+    },
+    [openImage],
+  )
+
+  const loadSample = useCallback(() => {
+    void openImage(`${import.meta.env.BASE_URL}sample.svg`, 'sample-poster.svg', false)
+  }, [openImage])
+
+  const handleCountChange = useCallback(
+    (nextCount: number) => {
+      setCount(nextCount)
+      if (!source) return
+      const next = extractPalette(source.loaded.data, nextCount)
+      const pair = pickContrastPair(next)
+      setPalette(next)
+      setForeground(pair.foreground)
+      setBackground(pair.background)
+    },
+    [source],
+  )
+
+  const clearImage = useCallback(() => {
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current)
+      blobUrlRef.current = null
+    }
+    setSource(null)
+    setPalette([])
+    setMode('normal')
+    setForeground(DEFAULT_FOREGROUND)
+    setBackground(DEFAULT_BACKGROUND)
+    setError(null)
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}`,
+    )
+  }, [])
+
+  const handleContrastChange = useCallback(
+    (next: { foreground?: string; background?: string }) => {
+      if (next.foreground) setForeground(next.foreground)
+      if (next.background) setBackground(next.background)
+    },
+    [],
+  )
+
+  const handleCopy = useCallback(
+    async (text: string, message: string) => {
+      const ok = await copyText(text)
+      notify(ok ? message : 'Could not copy — select the text and copy it manually.')
+    },
+    [notify],
+  )
+
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items
+      if (!items) return
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile()
+          if (file) {
+            event.preventDefault()
+            handleFile(file)
+          }
+        }
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [handleFile])
+
+  useEffect(() => {
+    if (palette.length === 0) return
+    const encoded = encodeShareState({
+      colors: palette.map((color) => color.hex),
+      mode,
+      foreground,
+      background,
+    })
+    const next = `${window.location.pathname}${window.location.search}#p=${encoded}`
+    window.history.replaceState(null, '', next)
+  }, [palette, mode, foreground, background])
+
+  const report = useMemo(() => contrastReport(foreground, background), [foreground, background])
+
+  const document = useMemo<PaletteDocument>(
+    () => buildPaletteDocument(palette, { contrast: report }),
+    [palette, report],
+  )
+
+  const shareUrl = useMemo(() => {
+    if (palette.length === 0) return null
+    const encoded = encodeShareState({
+      colors: palette.map((color) => color.hex),
+      mode,
+      foreground,
+      background,
+    })
+    return buildShareUrl(encoded, window.location)
+  }, [palette, mode, foreground, background])
+
+  return (
+    <div className="app" id="top">
+      <Header />
+
+      <main>
+        <section className="hero" aria-labelledby="hero-title">
+          <p className="eyebrow">Color &amp; accessibility studio</p>
+          <h1 id="hero-title">
+            See your colors the way <em>everyone</em> else does.
+          </h1>
+          <p className="hero__lede">
+            Drop in an image. IRIS pulls out a palette you can actually use — simulated for
+            color blindness, checked against WCAG contrast, and exported as ready-to-ship
+            design tokens. All in your browser.
+          </p>
+        </section>
+
+        <section id="studio" className="studio" aria-label="IRIS studio">
+          <article className="panel panel--stage">
+            <div className="panel__head">
+              <span className="step">01</span>
+              <h2>Image</h2>
+              {source && (
+                <span className="panel__meta">
+                  {source.loaded.width}×{source.loaded.height}
+                </span>
+              )}
+            </div>
+            {source ? (
+              <ImageStage
+                image={source.loaded}
+                name={source.name}
+                mode={mode}
+                onModeChange={setMode}
+                onFile={handleFile}
+                onReplace={() => fileInputRef.current?.click()}
+                onRemove={clearImage}
+              />
+            ) : (
+              <ImageDropzone onFile={handleFile} onSample={loadSample} loading={loading} />
+            )}
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+          </article>
+
+          <article className="panel panel--palette">
+            <div className="panel__head">
+              <span className="step">02</span>
+              <h2>Palette</h2>
+              {palette.length > 0 && (
+                <span className="panel__meta">{palette.length} swatches</span>
+              )}
+            </div>
+            <PalettePanel
+              palette={palette}
+              mode={mode}
+              count={count}
+              onCountChange={handleCountChange}
+              onCopy={handleCopy}
+            />
+          </article>
+        </section>
+
+        <section className="studio studio--lower" aria-label="Contrast and export">
+          <article id="contrast" className="panel">
+            <div className="panel__head">
+              <span className="step">03</span>
+              <h2>Contrast check</h2>
+            </div>
+            <ContrastChecker
+              foreground={foreground}
+              background={background}
+              report={report}
+              palette={palette}
+              onChange={handleContrastChange}
+            />
+          </article>
+
+          <article id="export" className="panel">
+            <div className="panel__head">
+              <span className="step">04</span>
+              <h2>Export</h2>
+            </div>
+            <ExportPanel
+              palette={palette}
+              document={document}
+              shareUrl={shareUrl}
+              onCopy={handleCopy}
+            />
+          </article>
+        </section>
+
+        <About />
+      </main>
+
+      <Footer />
+      <Toast message={toast} />
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) handleFile(file)
+          event.target.value = ''
+        }}
+      />
+    </div>
+  )
+}

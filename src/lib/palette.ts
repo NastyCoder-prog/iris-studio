@@ -1,4 +1,4 @@
-import { relativeLuminance, rgbToHex, type RGB } from './color'
+import { hexToRgb, relativeLuminance, rgbToHex, type RGB } from './color'
 
 export type PaletteColor = {
   hex: string
@@ -150,6 +150,19 @@ export function extractPalette(
       b.population - a.population ||
       relativeLuminance(b.rgb) - relativeLuminance(a.rgb),
   )
+}
+
+export function paletteFromHexes(hexes: string[]): PaletteColor[] {
+  const seen = new Set<string>()
+  const colors: PaletteColor[] = []
+  for (const hex of hexes) {
+    const rgb = hexToRgb(hex)
+    const canonical = rgbToHex(rgb)
+    if (seen.has(canonical)) continue
+    seen.add(canonical)
+    colors.push({ hex: canonical, rgb, population: 0 })
+  }
+  return colors
 }
 
 export function pickContrastPair(palette: PaletteColor[]): {

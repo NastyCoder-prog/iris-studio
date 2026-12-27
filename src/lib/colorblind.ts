@@ -20,8 +20,8 @@ export const VISION_TYPES: {
 }[] = [
   {
     id: 'normal',
-    label: 'Normal vision',
-    description: 'Full color spectrum.',
+    label: 'Normal',
+    description: 'Full color spectrum. This is the baseline.',
   },
   {
     id: 'protanopia',
@@ -97,7 +97,10 @@ export function simulateHex(hex: string, type: VisionType): string {
   return rgbToHex(simulateRgb(hexToRgb(hex), type))
 }
 
-export function simulatePixels(data: Uint8ClampedArray, type: VisionType): Uint8ClampedArray {
+export function simulatePixels(
+  data: Uint8ClampedArray,
+  type: VisionType,
+): Uint8ClampedArray<ArrayBuffer> {
   const output = new Uint8ClampedArray(data.length)
   if (type === 'normal') {
     output.set(data)
