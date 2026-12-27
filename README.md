@@ -4,7 +4,7 @@
 
 Drop in an image and IRIS pulls out a usable palette, shows how it looks with four kinds of color-vision deficiency, checks every pair against WCAG 2.1 contrast rules, and exports ready-to-ship design tokens. Nothing is uploaded; all the pixel work happens on a canvas on your device.
 
-**Live demo:** _add your deployed URL here_
+**Live demo:** [nastycoder-prog.github.io/iris-studio](https://nastycoder-prog.github.io/iris-studio/)
 
 ![IRIS landing page](docs/screenshot-home.png)
 
@@ -84,7 +84,7 @@ There is no server. Images are read locally into a canvas; the browser never sen
 
 ## Deploying
 
-The output is a static site in `dist/`.
+The output is a static site in `dist/`. This repo already deploys to GitHub Pages on every push to `main` via `.github/workflows/deploy.yml` (`BASE_PATH=/iris-studio/`).
 
 - **Vercel:** import the GitHub repo, framework preset **Vite**, build `bun run build`, output `dist`.
 - **Cloudflare Pages:** build command `bun run build`, output directory `dist`, add `NODE_VERSION=22`.
