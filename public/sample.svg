@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" width="1280" height="960">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#1b1f6b"/>
+      <stop offset="0.42" stop-color="#4b3fd6"/>
+      <stop offset="0.68" stop-color="#ff5f6d"/>
+      <stop offset="1" stop-color="#ffc371"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe45e"/>
+      <stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+    <linearGradient id="hillA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0f2f4f"/>
+      <stop offset="1" stop-color="#1f6f6b"/>
+    </linearGradient>
+    <linearGradient id="hillB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#123c3a"/>
+      <stop offset="1" stop-color="#2c8a5f"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a5ea8"/>
+      <stop offset="1" stop-color="#101a46"/>
+    </linearGradient>
+    <radialGradient id="haze" cx="0.62" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#ffd166" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="960" fill="url(#sky)"/>
+  <circle cx="790" cy="430" r="300" fill="url(#haze)"/>
+  <circle cx="790" cy="430" r="128" fill="url(#sun)"/>
+  <g fill="none" stroke="#fff2d6" stroke-linecap="round" opacity="0.75">
+    <path d="M250 250c40-30 80-30 120 0" stroke-width="10"/>
+    <path d="M1000 210c34-24 68-24 102 0" stroke-width="8"/>
+    <path d="M420 170c26-18 52-18 78 0" stroke-width="6"/>
+  </g>
+  <path d="M0 610c170-120 330-90 470 10s300 60 420-30 280-70 390 20v350H0Z" fill="url(#hillA)"/>
+  <path d="M0 720c200-90 360-40 520 40s300-10 440-70 230-30 320 20v250H0Z" fill="url(#hillB)"/>
+  <rect y="790" width="1280" height="170" fill="url(#water)"/>
+  <g fill="#ffd166" opacity="0.82">
+    <rect x="730" y="812" width="120" height="10" rx="5"/>
+    <rect x="752" y="842" width="76" height="9" rx="4.5"/>
+    <rect x="764" y="870" width="52" height="8" rx="4"/>
+    <rect x="772" y="896" width="36" height="7" rx="3.5"/>
+  </g>
+  <g fill="#f8f4ff">
+    <circle cx="1010" cy="640" r="8"/>
+    <circle cx="1074" cy="588" r="5"/>
+    <circle cx="1120" cy="624" r="6"/>
+    <circle cx="214" cy="612" r="6"/>
+    <circle cx="150" cy="566" r="4"/>
+  </g>
+  <g transform="translate(88 84)">
+    <rect width="230" height="124" rx="16" fill="#fff8ea" opacity="0.94"/>
+    <text x="28" y="52" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="700" fill="#14130f">IRIS</text>
+    <text x="28" y="80" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="1.6" fill="#54514a">SAMPLE POSTER</text>
+    <text x="28" y="102" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="1.6" fill="#54514a">2026 · 01</text>
+  </g>
+</svg>
