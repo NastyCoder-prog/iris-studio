@@ -1,32 +1,114 @@
-# React + TypeScript + Vite
+# IRIS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**A color & accessibility studio that runs entirely in your browser.**
 
-Currently, two official plugins are available:
+Drop in an image and IRIS pulls out a usable palette, shows how it looks with four kinds of color-vision deficiency, checks every pair against WCAG 2.1 contrast rules, and exports ready-to-ship design tokens. Nothing is uploaded; all the pixel work happens on a canvas on your device.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Live demo:** _add your deployed URL here_
 
-## React Compiler
+![IRIS landing page](docs/screenshot-home.png)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+![IRIS with the sample poster loaded](docs/screenshot-sample.png)
 
-## Expanding the Oxlint configuration
+## What it does
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex.
+2. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
+3. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click.
+4. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, or a JSON document with hex, RGB, HSL and population, validated against [`schema.json`](schema.json).
+5. **Share links.** The palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
+
+## Why
+
+Roughly 1 in 12 men and 1 in 200 women have some form of color-vision deficiency, and WCAG contrast failures are one of the most common accessibility bugs on the web. Designers usually pick palettes in a tool that shows them the image the way _they_ see it, then check contrast later in a different tab. IRIS puts palette extraction, deficient-vision previews and contrast checks on one screen, so palette choices are accessible from the start instead of patched at the end.
+
+## Run it locally
+
+You need Node 22+ (or Bun) and a modern browser.
+
+```bash
+bun install
+bun run dev        # http://localhost:5173
+```
+
+No Bun? `npm install && npm run dev` works too.
+
+```bash
+bun run test       # 39 unit tests (vitest)
+bun run lint       # oxlint
+bun run build      # type-check + production build into dist/
+bun run preview    # serve the production build
+```
+
+## How it works
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Color math | `src/lib/color.ts` | hex ↔ RGB ↔ HSL, relative luminance, text-color helper |
+| Median-cut quantizer | `src/lib/palette.ts` | buckets pixels in 5-bit RGB space, splits the widest bucket, averages clusters, reports coverage |
+| Vision simulation | `src/lib/colorblind.ts` | sRGB → linear RGB, Machado et al. (2009) severity-1.0 matrices, gamma re-encode |
+| WCAG contrast | `src/lib/contrast.ts` | luminance ratio + AA/AAA thresholds for normal and large text |
+| Exports | `src/lib/export.ts` | CSS variables, Tailwind `@theme`, JSON document |
+| Share state | `src/lib/share.ts` | compact JSON → base64url in the URL hash, validated on read |
+| Image loading | `src/lib/image.ts` | caps huge images, handles blob URLs and SVGs, rejects non-images |
+| UI | `src/components/` + `src/App.tsx` | React 19 + TypeScript, hand-written CSS in `src/index.css` |
+
+**Stack:** Bun, Vite 8, React 19, TypeScript 7, Vitest 5, oxlint, self-hosted fonts (Fraunces, Instrument Sans, JetBrains Mono via Fontsource). No UI framework, no analytics, no backend.
+
+## Exports
+
+- **CSS** — `:root { --iris-1: #283e8e; … }`
+- **Tailwind v4** — `@theme { --color-iris-1: #283e8e; … }`
+- **JSON** — matches [`schema.json`](schema.json):
 
 ```json
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  "version": 1,
+  "name": "IRIS palette",
+  "colors": [
+    {
+      "name": "iris-1",
+      "hex": "#283e8e",
+      "rgb": { "r": 40, "g": 62, "b": 142 },
+      "hsl": { "h": 227, "s": 56, "l": 36 },
+      "population": 0.2512
+    }
+  ],
+  "contrast": { "foreground": "#141414", "background": "#f4f1e8", "ratio": 16.31 }
 }
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Privacy
+
+There is no server. Images are read locally into a canvas; the browser never sends them anywhere. Share links contain only hex codes plus the active view, so they are safe to paste. There is no account system, tracking or third-party script.
+
+## Deploying
+
+The output is a static site in `dist/`.
+
+- **Vercel:** import the GitHub repo, framework preset **Vite**, build `bun run build`, output `dist`.
+- **Cloudflare Pages:** build command `bun run build`, output directory `dist`, add `NODE_VERSION=22`.
+- **Netlify:** build `bun run build`, publish `dist`.
+- Or any static host: run `bun run build` and upload `dist/`.
+
+## Project structure
+
+```
+src/
+  App.tsx            state orchestration, paste/drop handlers, hash sync
+  components/        Header, ImageDropzone, ImageStage, PalettePanel,
+                     ContrastChecker, ExportPanel, About, Footer, Toast, IrisMark
+  lib/               color, palette, colorblind, contrast, export, share, image, clipboard (+ tests)
+  index.css          the whole design system
+public/              sample poster + favicon
+schema.json          JSON Schema for the JSON export
+docs/                README screenshots
+```
+
+## AI-use disclosure
+
+I used an AI coding assistant (opencode, running DeepSeek V4.1 Flash) as a pair programmer to help scaffold the project, write code and tests, and draft this README. The project idea, design direction, feature choices, testing, and the zine are my own. Every AI-assisted change was reviewed and verified locally with the test suite and a production build before it was committed.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

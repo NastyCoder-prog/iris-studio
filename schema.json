@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IRIS Palette Document",
+  "description": "A palette extracted by IRIS, including per-color tokens and an optional WCAG contrast pair.",
+  "type": "object",
+  "required": ["version", "name", "colors"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Schema version of the palette document."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable palette name."
+    },
+    "colors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Extracted colors, ordered by amount of image covered (largest first).",
+      "items": {
+        "type": "object",
+        "required": ["name", "hex", "rgb", "hsl", "population"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^iris-[1-9][0-9]*$",
+            "description": "Token name used in the CSS and Tailwind exports."
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$",
+            "description": "Lowercase six-digit hex color."
+          },
+          "rgb": {
+            "type": "object",
+            "required": ["r", "g", "b"],
+            "additionalProperties": false,
+            "properties": {
+              "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+              "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+              "b": { "type": "integer", "minimum": 0, "maximum": 255 }
+            }
+          },
+          "hsl": {
+            "type": "object",
+            "required": ["h", "s", "l"],
+            "additionalProperties": false,
+            "properties": {
+              "h": { "type": "number", "minimum": 0, "maximum": 360 },
+              "s": { "type": "number", "minimum": 0, "maximum": 100 },
+              "l": { "type": "number", "minimum": 0, "maximum": 100 }
+            }
+          },
+          "population": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of sampled pixels assigned to this color, rounded to four decimals."
+          }
+        }
+      }
+    },
+    "contrast": {
+      "type": "object",
+      "description": "The text/background pair currently checked in the contrast panel.",
+      "required": ["foreground", "background", "ratio"],
+      "additionalProperties": false,
+      "properties": {
+        "foreground": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+        "background": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+        "ratio": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 21,
+          "description": "WCAG 2.1 contrast ratio, rounded to two decimals."
+        }
+      }
+    }
+  }
+}
