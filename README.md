@@ -16,7 +16,7 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 2. **Swatch locking.** Lock the colors you want to keep — a brand color, a favorite accent — and re-extracting (changing the palette size or loading another image) preserves those exact hexes while filling the remaining slots from the new pixels.
 3. **Eyedropper.** Toggle the eyedropper and click anywhere on the image to sample that pixel’s true color (with a live loupe preview) and append it to the palette.
 4. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
-5. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click. The **palette contrast matrix** shows every color pair at once, and when a pair fails, IRIS suggests the **closest passing shades** (same hue, nudged in lightness) for the text or the background with one-click apply.
+5. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click, and **Copy summary** puts a one-line, WCAG-labelled ratio on your clipboard for a ticket or PR. The **palette contrast matrix** shows every color pair at once, and when a pair fails, IRIS suggests the **closest passing shades** (same hue, nudged in lightness) for the text or the background with one-click apply.
 6. **Palette preview on a mockup.** See the palette applied to a small landing-page mockup, with roles assigned automatically (surface, ink, accent, highlight) and a light/dark surface toggle. Click a role to copy its hex.
 7. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, SCSS variables, Android `colors.xml` resources, a Swift `UIColor` extension, a plain-text swatch list, a JSON document with hex, RGB, HSL and population validated against [`schema.json`](schema.json), a W3C Design Tokens (DTCG) file that bundles the flat palette with every ramp, or the 11-step ramp CSS. There is also a one-click **SVG palette card** download for sharing, and **Import JSON** loads an exported palette document (or a plain array of hex strings) back into the studio.
 8. **Color-vision audit.** Every pair of palette colors is scored with CIEDE2000 (ΔE00) under normal vision and through all four color-vision simulations. The audit panel ranks pairs from most to least alike, shows each pair as it looks under its worst scenario, and flags anything below ΔE00 12. Each flagged pair gets a **nudge**: the closest HSL-lightness shift that brings the pair to ΔE00 20 without creating a new clash with the rest of the palette. Clicking a nudge edits the swatch (so Undo steps back), with a scorecard per vision type up top.
@@ -41,7 +41,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 156 unit tests (vitest)
+bun run test       # 159 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build

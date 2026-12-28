@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
-import { formatRatio, suggestAccessibleShades, type ContrastReport } from '../lib/contrast'
+import {
+  contrastSummary,
+  formatRatio,
+  suggestAccessibleShades,
+  type ContrastReport,
+} from '../lib/contrast'
 import type { PaletteColor } from '../lib/palette'
 import { ContrastMatrix } from './ContrastMatrix'
 
@@ -10,6 +15,7 @@ type Props = {
   report: ContrastReport | null
   palette: PaletteColor[]
   onChange: (next: { foreground?: string; background?: string }) => void
+  onCopy: (text: string, message: string) => void
 }
 
 function HexField({
@@ -73,7 +79,14 @@ function verdict(report: ContrastReport | null): { label: string; tone: 'good' |
   return { label: 'Fails WCAG · too low for text', tone: 'bad' }
 }
 
-export function ContrastChecker({ foreground, background, report, palette, onChange }: Props) {
+export function ContrastChecker({
+  foreground,
+  background,
+  report,
+  palette,
+  onChange,
+  onCopy,
+}: Props) {
   const summary = verdict(report)
   const fixText = report
     ? suggestAccessibleShades(foreground, background).filter((item) => item.hex !== report.foreground)
@@ -276,6 +289,15 @@ export function ContrastChecker({ foreground, background, report, palette, onCha
         >
           Best text for background
         </button>
+        {report && (
+          <button
+            type="button"
+            className="btn btn--small"
+            onClick={() => onCopy(contrastSummary(report), 'Contrast summary copied')}
+          >
+            Copy summary
+          </button>
+        )}
       </div>
 
       <p className="contrast-note">

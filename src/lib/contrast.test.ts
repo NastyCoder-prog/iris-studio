@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, hexToRgb } from './color'
-import { nearestAccessibleShade, suggestAccessibleShades } from './contrast'
+import {
+  contrastReport,
+  contrastSummary,
+  nearestAccessibleShade,
+  suggestAccessibleShades,
+} from './contrast'
 
 describe('accessible shade suggestions', () => {
   it('finds an AA shade for low-contrast text', () => {
@@ -54,5 +59,28 @@ describe('accessible shade suggestions', () => {
   it('returns null when even black and white cannot reach the target', () => {
     const mid = '#777777'
     expect(nearestAccessibleShade(mid, '#767676', 7)).toBeNull()
+  })
+})
+
+describe('contrast summary', () => {
+  it('lists every WCAG grade when the pair passes', () => {
+    const report = contrastReport('#000000', '#ffffff')!
+    expect(contrastSummary(report)).toBe(
+      'Text #000000 on #ffffff — 21.00:1 · AA body pass, AAA body pass, AA large pass, AAA large pass',
+    )
+  })
+
+  it('marks failing grades and keeps the exact ratio', () => {
+    const report = contrastReport('#cccccc', '#ffffff')!
+    expect(contrastSummary(report)).toBe(
+      'Text #cccccc on #ffffff — 1.61:1 · AA body fail, AAA body fail, AA large fail, AAA large fail',
+    )
+  })
+
+  it('normalizes colors and handles large-only passes', () => {
+    const report = contrastReport('#808080', '#FFF')!
+    expect(report.foreground).toBe('#808080')
+    expect(contrastSummary(report)).toContain('AA large pass')
+    expect(contrastSummary(report)).toContain('AA body fail')
   })
 })

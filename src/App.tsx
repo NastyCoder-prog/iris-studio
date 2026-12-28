@@ -573,6 +573,7 @@ export default function App() {
               report={report}
               palette={palette}
               onChange={handleContrastChange}
+              onCopy={handleCopy}
             />
           </article>
 

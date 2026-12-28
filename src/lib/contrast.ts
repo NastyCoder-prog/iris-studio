@@ -49,6 +49,17 @@ export function formatRatio(ratio: number): string {
   return `${ratio.toFixed(2)}:1`
 }
 
+export function contrastSummary(report: ContrastReport): string {
+  const checks = [
+    ['AA body', report.wcag.aaNormal],
+    ['AAA body', report.wcag.aaaNormal],
+    ['AA large', report.wcag.aaLarge],
+    ['AAA large', report.wcag.aaaLarge],
+  ] as const
+  const grades = checks.map(([label, pass]) => `${label} ${pass ? 'pass' : 'fail'}`).join(', ')
+  return `Text ${report.foreground} on ${report.background} — ${formatRatio(report.ratio)} · ${grades}`
+}
+
 export type ColorSuggestion = {
   hex: string
   ratio: number
