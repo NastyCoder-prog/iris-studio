@@ -6,6 +6,7 @@ export type ShareState = {
   mode: VisionType
   foreground: string
   background: string
+  name?: string
 }
 
 function toBase64Url(text: string): string {
@@ -33,6 +34,7 @@ export function encodeShareState(state: ShareState): string {
     m: state.mode,
     f: normalizeHex(state.foreground) ?? '#141414',
     b: normalizeHex(state.background) ?? '#ffffff',
+    ...(state.name?.trim() ? { n: state.name.trim().slice(0, 40) } : {}),
   }
   return toBase64Url(JSON.stringify(payload))
 }
@@ -59,7 +61,12 @@ export function decodeShareState(encoded: string): ShareState | null {
     const background =
       typeof payload.b === 'string' ? normalizeHex(payload.b) ?? '#ffffff' : '#ffffff'
 
-    return { colors, mode, foreground, background }
+    const name =
+      typeof payload.n === 'string' && payload.n.trim()
+        ? payload.n.trim().slice(0, 40)
+        : undefined
+
+    return { colors, mode, foreground, background, ...(name ? { name } : {}) }
   } catch {
     return null
   }

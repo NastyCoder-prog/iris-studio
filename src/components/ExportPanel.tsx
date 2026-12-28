@@ -29,6 +29,8 @@ type Props = {
   shareUrl: string | null
   onCopy: (text: string, message: string) => void
   onImport: (text: string) => boolean
+  paletteName: string
+  onNameChange: (name: string) => void
 }
 
 function ImportButton({
@@ -66,7 +68,15 @@ function ImportButton({
   )
 }
 
-export function ExportPanel({ palette, document, shareUrl, onCopy, onImport }: Props) {
+export function ExportPanel({
+  palette,
+  document,
+  shareUrl,
+  onCopy,
+  onImport,
+  paletteName,
+  onNameChange,
+}: Props) {
   const [tab, setTab] = useState<Tab>('css')
 
   const content = useMemo(() => {
@@ -94,6 +104,21 @@ export function ExportPanel({ palette, document, shareUrl, onCopy, onImport }: P
 
   return (
     <div className="export">
+      <label className="export__name">
+        <span className="export__name-label">Palette name</span>
+        <input
+          className="hex-input export__name-input"
+          value={paletteName}
+          maxLength={40}
+          spellCheck={false}
+          autoComplete="off"
+          placeholder="IRIS palette"
+          onChange={(event) => onNameChange(event.target.value)}
+          onBlur={() => {
+            if (!paletteName.trim()) onNameChange('IRIS palette')
+          }}
+        />
+      </label>
       <div className="export__top">
         <div className="segmented segmented--tabs" role="group" aria-label="Export format">
           {TABS.map((item) => (
@@ -134,7 +159,7 @@ export function ExportPanel({ palette, document, shareUrl, onCopy, onImport }: P
           type="button"
           className="btn btn--small"
           onClick={() =>
-            downloadText('iris-palette.svg', toSvgCard(palette), 'image/svg+xml')
+            downloadText('iris-palette.svg', toSvgCard(palette, document.name), 'image/svg+xml')
           }
         >
           SVG card

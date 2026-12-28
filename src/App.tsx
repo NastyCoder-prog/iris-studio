@@ -35,6 +35,7 @@ type SourceState = {
 }
 
 const DEFAULT_COUNT = 6
+const DEFAULT_PALETTE_NAME = 'IRIS palette'
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const DEFAULT_FOREGROUND = '#141414'
 const DEFAULT_BACKGROUND = '#f4f1e8'
@@ -53,6 +54,9 @@ export default function App() {
   const [mode, setMode] = useState<VisionType>(() => initialShare?.mode ?? 'normal')
   const [count, setCount] = useState(DEFAULT_COUNT)
   const [locked, setLocked] = useState<string[]>([])
+  const [paletteName, setPaletteName] = useState(
+    () => initialShare?.name ?? DEFAULT_PALETTE_NAME,
+  )
   const [foreground, setForeground] = useState(
     () => initialShare?.foreground ?? DEFAULT_FOREGROUND,
   )
@@ -234,6 +238,7 @@ export default function App() {
       const pair = pickContrastPair(result.palette)
       setPalette(result.palette)
       setLocked([])
+      setPaletteName(result.name ?? DEFAULT_PALETTE_NAME)
       setForeground(pair.foreground)
       setBackground(pair.background)
       notify(
@@ -254,6 +259,7 @@ export default function App() {
     setSource(null)
     setPalette([])
     setLocked([])
+    setPaletteName(DEFAULT_PALETTE_NAME)
     setMode('normal')
     setForeground(DEFAULT_FOREGROUND)
     setBackground(DEFAULT_BACKGROUND)
@@ -306,16 +312,17 @@ export default function App() {
       mode,
       foreground,
       background,
+      name: paletteName,
     })
     const next = `${window.location.pathname}${window.location.search}#p=${encoded}`
     window.history.replaceState(null, '', next)
-  }, [palette, mode, foreground, background])
+  }, [palette, mode, foreground, background, paletteName])
 
   const report = useMemo(() => contrastReport(foreground, background), [foreground, background])
 
   const document = useMemo<PaletteDocument>(
-    () => buildPaletteDocument(palette, { contrast: report }),
-    [palette, report],
+    () => buildPaletteDocument(palette, { name: paletteName, contrast: report }),
+    [palette, report, paletteName],
   )
 
   const shareUrl = useMemo(() => {
@@ -325,9 +332,10 @@ export default function App() {
       mode,
       foreground,
       background,
+      name: paletteName,
     })
     return buildShareUrl(encoded, window.location)
-  }, [palette, mode, foreground, background])
+  }, [palette, mode, foreground, background, paletteName])
 
   return (
     <div className="app" id="top">
@@ -427,6 +435,8 @@ export default function App() {
               shareUrl={shareUrl}
               onCopy={handleCopy}
               onImport={handleImportPalette}
+              paletteName={paletteName}
+              onNameChange={setPaletteName}
             />
           </article>
         </section>

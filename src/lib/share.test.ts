@@ -21,6 +21,14 @@ describe('share links', () => {
     expect(decodeShareState(encoded)).toEqual(state)
   })
 
+  it('round-trips an optional palette name and caps its length', () => {
+    const encoded = encodeShareState({ ...state, name: '  Brand colors  ' })
+    expect(decodeShareState(encoded)?.name).toBe('Brand colors')
+    const long = encodeShareState({ ...state, name: 'x'.repeat(100) })
+    expect(decodeShareState(long)?.name).toBe('x'.repeat(40))
+    expect(decodeShareState(encodeShareState({ ...state, name: '   ' }))?.name).toBeUndefined()
+  })
+
   it('normalizes colors when encoding', () => {
     const decoded = decodeShareState(
       encodeShareState({ ...state, colors: ['ABC', '#2F36E0'] }),

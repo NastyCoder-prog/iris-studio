@@ -1722,6 +1722,28 @@ main,
   gap: 12px;
 }
 
+.export__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.export__name-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.export__name-input {
+  flex: 1;
+  min-width: 0;
+  max-width: 280px;
+}
+
 .export__top {
   display: flex;
   flex-wrap: wrap;
