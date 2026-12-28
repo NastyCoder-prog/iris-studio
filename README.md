@@ -14,11 +14,12 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 
 1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex. Use the pencil on any swatch to edit its color or remove it, or **+ Add color** to append a custom color (up to 8 total).
 2. **Swatch locking.** Lock the colors you want to keep — a brand color, a favorite accent — and re-extracting (changing the palette size or loading another image) preserves those exact hexes while filling the remaining slots from the new pixels.
-3. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
-4. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click. The **palette contrast matrix** shows every color pair at once, and when a pair fails, IRIS suggests the **closest passing shades** (same hue, nudged in lightness) for the text or the background with one-click apply.
-5. **Palette preview on a mockup.** See the palette applied to a small landing-page mockup, with roles assigned automatically (surface, ink, accent, highlight) and a light/dark surface toggle. Click a role to copy its hex.
-6. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, SCSS variables, Android `colors.xml` resources, a Swift `UIColor` extension, or a JSON document with hex, RGB, HSL and population validated against [`schema.json`](schema.json). There is also a one-click **SVG palette card** download for sharing.
-7. **Share links.** The palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
+3. **Eyedropper.** Toggle the eyedropper and click anywhere on the image to sample that pixel’s true color (with a live loupe preview) and append it to the palette.
+4. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
+5. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click. The **palette contrast matrix** shows every color pair at once, and when a pair fails, IRIS suggests the **closest passing shades** (same hue, nudged in lightness) for the text or the background with one-click apply.
+6. **Palette preview on a mockup.** See the palette applied to a small landing-page mockup, with roles assigned automatically (surface, ink, accent, highlight) and a light/dark surface toggle. Click a role to copy its hex.
+7. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, SCSS variables, Android `colors.xml` resources, a Swift `UIColor` extension, or a JSON document with hex, RGB, HSL and population validated against [`schema.json`](schema.json). There is also a one-click **SVG palette card** download for sharing.
+8. **Share links.** The palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
 
 ## Why
 
@@ -36,7 +37,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 65 unit tests (vitest)
+bun run test       # 69 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build
@@ -51,6 +52,7 @@ bun run preview    # serve the production build
 | Vision simulation | `src/lib/colorblind.ts` | sRGB → linear RGB, Machado et al. (2009) severity-1.0 matrices, gamma re-encode |
 | WCAG contrast | `src/lib/contrast.ts` | luminance ratio, AA/AAA thresholds, and closest passing shades found by scanning HSL lightness at fixed hue/saturation |
 | Mockup roles | `src/lib/mockup.ts` | assigns palette colors to surface, ink, accent and highlight roles and derives tinted surfaces/lines |
+| Pixel picking | `src/lib/pick.ts` | maps pointer coordinates onto original image pixels for the eyedropper |
 | Exports | `src/lib/export.ts` | CSS variables, Tailwind `@theme`, SCSS, Android XML, Swift, schema-shaped JSON, standalone SVG card |
 | Share state | `src/lib/share.ts` | compact JSON → base64url in the URL hash, validated on read |
 | Image loading | `src/lib/image.ts` | caps huge images, handles blob URLs and SVGs, rejects non-images |
@@ -107,7 +109,7 @@ src/
                      ContrastChecker, ContrastMatrix, MockupPreview,
                      ExportPanel, About, Footer, Toast, IrisMark
   lib/               color, palette, colorblind, contrast, mockup, export,
-                     share, image, clipboard (+ tests)
+                     share, image, pick, clipboard (+ tests)
   index.css          the whole design system
 public/              sample poster + favicon
 schema.json          JSON Schema for the JSON export
