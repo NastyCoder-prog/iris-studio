@@ -206,6 +206,13 @@ export default function App() {
     [palette, notify],
   )
 
+  const handlePickColor = useCallback(
+    (hex: string) => {
+      if (handleAddColor(hex)) notify(`Added ${hex} to your palette`)
+    },
+    [handleAddColor, notify],
+  )
+
   const handleRemoveColor = useCallback(
     (index: number) => {
       const target = palette[index]
@@ -336,6 +343,7 @@ export default function App() {
                 onFile={handleFile}
                 onReplace={() => fileInputRef.current?.click()}
                 onRemove={clearImage}
+                onPickColor={handlePickColor}
               />
             ) : (
               <ImageDropzone onFile={handleFile} onSample={loadSample} loading={loading} />

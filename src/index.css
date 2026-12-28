@@ -474,6 +474,57 @@ main,
   background-size: 18px 18px;
 }
 
+.stage.is-picking canvas {
+  cursor: crosshair;
+}
+
+.loupe {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper, #f4f1e8);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  transform: translate(-50%, -135%);
+  white-space: nowrap;
+}
+
+.loupe__swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(20, 19, 15, 0.35);
+  border-radius: 50%;
+}
+
+.loupe__hex {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.stage__pick-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.stage__pick-hint::before {
+  color: var(--accent);
+  content: '●';
+  font-size: 0.62rem;
+}
+
 .stage.is-over {
   outline: 3px dashed var(--accent);
   outline-offset: -9px;
