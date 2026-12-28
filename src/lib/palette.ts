@@ -1,4 +1,4 @@
-import { hexToRgb, relativeLuminance, rgbToHex, type RGB } from './color'
+import { hexToRgb, normalizeHex, relativeLuminance, rgbToHex, type RGB } from './color'
 
 export type PaletteColor = {
   hex: string
@@ -84,7 +84,7 @@ function colorDistance(a: RGB, b: RGB): number {
 export function extractPalette(
   source: PixelSource,
   count = 6,
-  options: { step?: number; maxSamples?: number } = {},
+  options: { step?: number; maxSamples?: number; locked?: string[] } = {},
 ): PaletteColor[] {
   const requested = Math.max(1, Math.min(12, Math.floor(count)))
   const pixelCount = Math.floor(source.data.length / 4)
@@ -94,12 +94,45 @@ export function extractPalette(
     Math.floor(options.step ?? Math.max(1, Math.round(pixelCount / maxSamples))),
   )
 
-  const pixels = samplePixels(source, step)
-  if (pixels.length === 0) return []
+  const allPixels = samplePixels(source, step)
+  if (allPixels.length === 0) return []
 
-  let boxes: Box[] = [makeBox(pixels)]
+  type LockedColor = { hex: string; rgb: RGB; hits: number }
+  const locked: LockedColor[] = []
+  const seenLocked = new Set<string>()
+  for (const input of options.locked ?? []) {
+    const hex = normalizeHex(input)
+    if (!hex || seenLocked.has(hex)) continue
+    seenLocked.add(hex)
+    locked.push({ hex, rgb: hexToRgb(hex), hits: 0 })
+  }
+  const lockedColors = locked.slice(0, requested)
 
-  while (boxes.length < requested) {
+  let pixels = allPixels
+  if (lockedColors.length > 0) {
+    const remaining: RGB[] = []
+    for (const pixel of allPixels) {
+      let nearest = -1
+      let nearestDistance = Infinity
+      for (let index = 0; index < lockedColors.length; index++) {
+        const distance = colorDistance(pixel, lockedColors[index].rgb)
+        if (distance < nearestDistance) {
+          nearestDistance = distance
+          nearest = index
+        }
+      }
+      if (nearest >= 0 && nearestDistance < 40) lockedColors[nearest].hits += 1
+      else remaining.push(pixel)
+    }
+    pixels = remaining
+  }
+
+  const total = allPixels.length
+  const target = Math.max(0, requested - lockedColors.length)
+
+  let boxes: Box[] = target > 0 && pixels.length > 0 ? [makeBox(pixels)] : []
+
+  while (boxes.length < target) {
     let targetIndex = -1
     let bestRange = 0
     let bestCount = 0
@@ -122,8 +155,7 @@ export function extractPalette(
     boxes = [...boxes.slice(0, targetIndex), left, right, ...boxes.slice(targetIndex + 1)]
   }
 
-  const total = pixels.length
-  let colors: PaletteColor[] = boxes.map((box) => {
+  const colors: PaletteColor[] = boxes.map((box) => {
     const rgb = averageColor(box.pixels)
     return {
       rgb,
@@ -131,6 +163,14 @@ export function extractPalette(
       population: box.pixels.length / total,
     }
   })
+
+  for (const item of lockedColors) {
+    colors.push({
+      rgb: item.rgb,
+      hex: item.hex,
+      population: item.hits / total,
+    })
+  }
 
   colors.sort(
     (a, b) =>

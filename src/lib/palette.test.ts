@@ -78,6 +78,51 @@ describe('extractPalette', () => {
   })
 })
 
+describe('locked colors', () => {
+  it('keeps a locked swatch exact and fills the rest from the image', () => {
+    const source = pixels([
+      [255, 0, 0],
+      [0, 0, 255],
+    ])
+    const palette = extractPalette(source, 2, { locked: ['#ff0000'] })
+    expect(palette).toHaveLength(2)
+    const red = palette.find((color) => color.hex === '#ff0000')
+    expect(red).toBeDefined()
+    expect(red?.population).toBeCloseTo(0.5, 2)
+    expect(palette.find((color) => color.hex === '#0000ff')).toBeDefined()
+  })
+
+  it('keeps a locked swatch that is not in the image with zero coverage', () => {
+    const source = pixels([[255, 0, 0]])
+    const palette = extractPalette(source, 3, { locked: ['#123456'] })
+    expect(palette).toHaveLength(2)
+    const locked = palette.find((color) => color.hex === '#123456')
+    expect(locked?.population).toBe(0)
+    expect(palette.find((color) => color.hex === '#ff0000')?.population).toBeCloseTo(1, 5)
+  })
+
+  it('returns only locked swatches when every slot is locked', () => {
+    const source = pixels([
+      [255, 0, 0],
+      [0, 0, 255],
+    ])
+    const palette = extractPalette(source, 2, {
+      locked: ['#123456', '#abcdef'],
+    })
+    expect(palette.map((color) => color.hex).sort()).toEqual(['#123456', '#abcdef'])
+  })
+
+  it('ignores invalid and duplicate locked values', () => {
+    const source = pixels([[0, 0, 0]])
+    const palette = extractPalette(source, 3, {
+      locked: ['nope', '#000000', '#000000'],
+    })
+    expect(palette).toHaveLength(1)
+    expect(palette[0].hex).toBe('#000000')
+    expect(palette[0].population).toBeCloseTo(1, 5)
+  })
+})
+
 describe('pickContrastPair', () => {
   it('picks the darkest and lightest swatches', () => {
     const palette = extractPalette(

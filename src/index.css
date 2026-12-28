@@ -624,17 +624,11 @@ main,
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
   min-height: 128px;
-  padding: 11px 12px;
   border: 1.5px solid var(--ink);
   border-radius: 14px;
   box-shadow: var(--shadow-pop-sm);
-  text-align: left;
   font-family: var(--font-sans);
-  cursor: pointer;
   transition:
     transform 0.12s ease,
     box-shadow 0.12s ease;
@@ -650,6 +644,44 @@ main,
   box-shadow: 1px 1px 0 var(--ink);
 }
 
+.swatch.is-locked {
+  outline: 2.5px solid currentColor;
+  outline-offset: 2px;
+}
+
+.swatch__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 128px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.swatch__copy:focus-visible {
+  outline: 2.5px solid currentColor;
+  outline-offset: -5px;
+}
+
+.swatch__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding-right: 30px;
+}
+
 .swatch__index {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -660,9 +692,6 @@ main,
 }
 
 .swatch__pop {
-  position: absolute;
-  top: 9px;
-  right: 9px;
   padding: 4px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 14%, transparent);
@@ -670,6 +699,43 @@ main,
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
+}
+
+.swatch__lock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.62;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease;
+}
+
+.swatch__lock:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.swatch__lock.is-locked {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+}
+
+.swatch__lock:focus-visible {
+  outline: 2.5px solid currentColor;
+  outline-offset: 2px;
+  opacity: 1;
 }
 
 .swatch__meta {

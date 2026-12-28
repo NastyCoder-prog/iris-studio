@@ -45,6 +45,7 @@ export default function App() {
   )
   const [mode, setMode] = useState<VisionType>(() => initialShare?.mode ?? 'normal')
   const [count, setCount] = useState(DEFAULT_COUNT)
+  const [locked, setLocked] = useState<string[]>([])
   const [foreground, setForeground] = useState(
     () => initialShare?.foreground ?? DEFAULT_FOREGROUND,
   )
@@ -89,6 +90,7 @@ export default function App() {
         if (revokeUrl) blobUrlRef.current = url
 
         setSource({ loaded, name, url })
+        setLocked([])
         setPalette(next)
         setForeground(pair.foreground)
         setBackground(pair.background)
@@ -125,14 +127,31 @@ export default function App() {
   const handleCountChange = useCallback(
     (nextCount: number) => {
       setCount(nextCount)
+      const keptLocked = locked.slice(0, nextCount)
+      if (keptLocked.length !== locked.length) setLocked(keptLocked)
       if (!source) return
-      const next = extractPalette(source.loaded.data, nextCount)
+      const next = extractPalette(source.loaded.data, nextCount, { locked: keptLocked })
       const pair = pickContrastPair(next)
       setPalette(next)
       setForeground(pair.foreground)
       setBackground(pair.background)
     },
-    [source],
+    [source, locked],
+  )
+
+  const handleToggleLock = useCallback(
+    (hex: string) => {
+      if (locked.includes(hex)) {
+        setLocked(locked.filter((item) => item !== hex))
+        return
+      }
+      if (locked.length >= count) {
+        notify(`Unlock a swatch first — up to ${count} colors can be locked.`)
+        return
+      }
+      setLocked([...locked, hex])
+    },
+    [locked, count, notify],
   )
 
   const clearImage = useCallback(() => {
@@ -142,6 +161,7 @@ export default function App() {
     }
     setSource(null)
     setPalette([])
+    setLocked([])
     setMode('normal')
     setForeground(DEFAULT_FOREGROUND)
     setBackground(DEFAULT_BACKGROUND)
@@ -277,7 +297,9 @@ export default function App() {
               palette={palette}
               mode={mode}
               count={count}
+              locked={locked}
               onCountChange={handleCountChange}
+              onToggleLock={handleToggleLock}
               onCopy={handleCopy}
             />
           </article>
