@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { bestTextColor, hexToRgb, relativeLuminance } from './color'
 import {
   buildRamp,
+  GRADIENT_STOPS,
   isOklchInGamut,
   maxChroma,
   oklchToRgb,
   RAMP_STEPS,
+  rampGradientCss,
   rgbToOklch,
 } from './ramp'
 
@@ -147,5 +149,21 @@ describe('buildRamp', () => {
         (Math.min(relativeLuminance(hexToRgb(item.hex)), relativeLuminance(hexToRgb(ink))) + 0.05)
       expect(ratio).toBeGreaterThanOrEqual(4.5)
     }
+  })
+})
+
+describe('rampGradientCss', () => {
+  it('builds a three-stop linear gradient from the 200, 500 and 800 steps', () => {
+    const ramp = buildRamp('#2f36e0')
+    const byStep = Object.fromEntries(ramp.map((item) => [item.step, item.hex]))
+    expect(GRADIENT_STOPS).toEqual([200, 500, 800])
+    expect(rampGradientCss('#2f36e0')).toBe(
+      `linear-gradient(90deg, ${byStep[200]} 0%, ${byStep[500]} 50%, ${byStep[800]} 100%)`,
+    )
+    expect(rampGradientCss('#2F36E0', 135)).toContain('linear-gradient(135deg, ')
+  })
+
+  it('rejects invalid colors like buildRamp does', () => {
+    expect(() => rampGradientCss('nope')).toThrow(/Invalid hex color/)
   })
 })

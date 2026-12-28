@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { bestTextColor, hexToRgb } from '../lib/color'
 import type { PaletteColor } from '../lib/palette'
-import { buildRamp, rgbToOklch } from '../lib/ramp'
+import { buildRamp, rampGradientCss, rgbToOklch } from '../lib/ramp'
 
 type Props = {
   palette: PaletteColor[]
@@ -18,6 +18,7 @@ export function RampPanel({ palette, onCopy }: Props) {
   if (!color) return null
 
   const base = rgbToOklch(hexToRgb(color.hex))
+  const gradient = rampGradientCss(color.hex)
 
   return (
     <div className="ramps">
@@ -59,6 +60,22 @@ export function RampPanel({ palette, onCopy }: Props) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="ramps__gradient-row">
+        <div
+          className="ramps__gradient"
+          style={{ background: gradient }}
+          role="img"
+          aria-label={`Gradient preview for ${color.hex}`}
+        />
+        <button
+          type="button"
+          className="btn btn--small"
+          onClick={() => onCopy(gradient, 'Gradient CSS copied')}
+        >
+          Copy gradient CSS
+        </button>
       </div>
 
       <p className="ramps__hint">

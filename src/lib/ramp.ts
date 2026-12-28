@@ -105,3 +105,15 @@ export function buildRamp(hex: string): RampStep[] {
     return { step, hex: rgbToHex(oklchToRgb({ l: lightness, c: chroma, h: base.h })) }
   })
 }
+
+export const GRADIENT_STOPS = [200, 500, 800] as const
+
+export function rampGradientCss(hex: string, angle = 90): string {
+  const ramp = buildRamp(hex)
+  const stops = GRADIENT_STOPS.map((step, index) => {
+    const item = ramp.find((entry) => entry.step === step)
+    const position = index === 0 ? 0 : index === GRADIENT_STOPS.length - 1 ? 100 : 50
+    return `${item?.hex ?? '#000000'} ${position}%`
+  })
+  return `linear-gradient(${angle}deg, ${stops.join(', ')})`
+}

@@ -2648,6 +2648,19 @@ main,
   opacity: 0.9;
 }
 
+.ramps__gradient-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ramps__gradient {
+  flex: 1;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
 .ramps__hint {
   margin: 0;
   font-size: 0.78rem;
