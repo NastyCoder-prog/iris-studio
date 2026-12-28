@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
-import { formatRatio, type ContrastReport } from '../lib/contrast'
+import { formatRatio, suggestAccessibleShades, type ContrastReport } from '../lib/contrast'
 import type { PaletteColor } from '../lib/palette'
 
 type Props = {
@@ -74,6 +74,12 @@ function verdict(report: ContrastReport | null): { label: string; tone: 'good' |
 
 export function ContrastChecker({ foreground, background, report, palette, onChange }: Props) {
   const summary = verdict(report)
+  const fixText = report
+    ? suggestAccessibleShades(foreground, background).filter((item) => item.hex !== report.foreground)
+    : []
+  const fixBackground = report
+    ? suggestAccessibleShades(background, foreground).filter((item) => item.hex !== report.background)
+    : []
 
   return (
     <div className="contrast">
@@ -117,6 +123,73 @@ export function ContrastChecker({ foreground, background, report, palette, onCha
           )
         })}
       </ul>
+
+      {(fixText.length > 0 || fixBackground.length > 0) && (
+        <div className="suggestions">
+          <div className="suggestions__head">
+            <span className="suggestions__title">Closest passing shades</span>
+            <span className="suggestions__hint">Same hue, nudged until it passes. Click to apply.</span>
+          </div>
+          {fixText.length > 0 && (
+            <div className="suggestions__row">
+              <span className="suggestions__label">Text</span>
+              <div className="suggestions__list">
+                {fixText.map((item) => (
+                  <button
+                    key={item.hex}
+                    type="button"
+                    className="suggestion"
+                    onClick={() => onChange({ foreground: item.hex })}
+                    aria-label={`Use ${item.hex} as text color: ${item.grade}, ${formatRatio(item.ratio)}`}
+                  >
+                    <span
+                      className="suggestion__chip"
+                      style={{ backgroundColor: item.hex, color: background }}
+                      aria-hidden="true"
+                    >
+                      Aa
+                    </span>
+                    <span className="suggestion__hex">{item.hex}</span>
+                    <span className={`suggestion__grade is-${item.grade.toLowerCase()}`}>
+                      {item.grade}
+                    </span>
+                    <span className="suggestion__ratio">{formatRatio(item.ratio)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {fixBackground.length > 0 && (
+            <div className="suggestions__row">
+              <span className="suggestions__label">Background</span>
+              <div className="suggestions__list">
+                {fixBackground.map((item) => (
+                  <button
+                    key={item.hex}
+                    type="button"
+                    className="suggestion"
+                    onClick={() => onChange({ background: item.hex })}
+                    aria-label={`Use ${item.hex} as background color: ${item.grade}, ${formatRatio(item.ratio)}`}
+                  >
+                    <span
+                      className="suggestion__chip"
+                      style={{ backgroundColor: item.hex, color: foreground }}
+                      aria-hidden="true"
+                    >
+                      Aa
+                    </span>
+                    <span className="suggestion__hex">{item.hex}</span>
+                    <span className={`suggestion__grade is-${item.grade.toLowerCase()}`}>
+                      {item.grade}
+                    </span>
+                    <span className="suggestion__ratio">{formatRatio(item.ratio)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="color-rows">
         <div className="color-row">

@@ -878,6 +878,127 @@ main,
   color: #a52d1f;
 }
 
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper-lift);
+  box-shadow: 2px 2px 0 rgba(20, 19, 15, 0.14);
+}
+
+.suggestions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.suggestions__title {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.suggestions__hint {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.suggestions__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suggestions__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.suggestions__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.suggestion:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.suggestion:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.suggestion__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  border: 1px solid rgba(20, 19, 15, 0.25);
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.suggestion__hex {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.suggestion__grade {
+  padding: 2px 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.suggestion__grade.is-aa {
+  background: rgba(47, 54, 224, 0.12);
+  color: #2228a8;
+}
+
+.suggestion__grade.is-aaa {
+  background: rgba(18, 138, 92, 0.14);
+  color: #0d6b47;
+}
+
+.suggestion__ratio {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
 .grades {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
