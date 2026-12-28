@@ -5,6 +5,7 @@ import {
   buildPaletteDocument,
   toAndroidXml,
   toCss,
+  toDesignTokens,
   toJson,
   toRampsCss,
   toScss,
@@ -136,6 +137,37 @@ describe('extra export formats', () => {
       .split('\n')
       .find((line) => line.includes('--iris-1-500:'))
     expect(sampleColor).toMatch(/^  --iris-1-500: #[0-9a-f]{6};$/)
+  })
+
+  it('writes W3C Design Tokens JSON with base colors and ramps', () => {
+    const text = toDesignTokens(palette, 'Poster')
+    const document = JSON.parse(text) as {
+      $schema: string
+      $description?: string
+      color: {
+        $type: string
+        [key: string]: unknown
+      }
+    }
+    expect(document.$schema).toBe('https://design-tokens.org/schema.json')
+    expect(document.$description).toBe('Poster')
+    expect(document.color.$type).toBe('color')
+    const color = document.color as Record<string, Record<string, unknown>>
+    expect((color['iris-1'] as { $value: string }).$value).toBe('#14130f')
+    expect((color['iris-1'] as { $description: string }).$description).toContain('swatch 1')
+    expect((color['iris-1'] as { $description: string }).$description).toContain('60%')
+    expect((color['iris-2'] as { $value: string }).$value).toBe('#f4f1e8')
+    const ramps = color.ramps as Record<string, Record<string, { $value: string }>>
+    expect(Object.keys(ramps['iris-1']!)).toHaveLength(11)
+    expect(Object.keys(ramps['iris-2']!)).toHaveLength(11)
+    expect(ramps['iris-1']!['50']!.$value).toMatch(/^#[0-9a-f]{6}$/)
+    expect(ramps['iris-1']!['950']!.$value).toMatch(/^#[0-9a-f]{6}$/)
+    expect(text.endsWith('\n')).toBe(true)
+  })
+
+  it('omits the token set description when no name is given', () => {
+    expect(JSON.parse(toDesignTokens(palette))).not.toHaveProperty('$description')
+    expect(JSON.parse(toDesignTokens(palette, '   '))).not.toHaveProperty('$description')
   })
 
   it('lays out eight colors in a four-column grid', () => {

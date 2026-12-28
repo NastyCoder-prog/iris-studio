@@ -3,6 +3,7 @@ import {
   downloadText,
   toAndroidXml,
   toCss,
+  toDesignTokens,
   toJson,
   toRampsCss,
   toScss,
@@ -14,7 +15,7 @@ import {
 } from '../lib/export'
 import type { PaletteColor } from '../lib/palette'
 
-type Tab = 'css' | 'tailwind' | 'ramps' | 'scss' | 'android' | 'swift' | 'text' | 'json'
+type Tab = 'css' | 'tailwind' | 'ramps' | 'scss' | 'android' | 'swift' | 'text' | 'json' | 'tokens'
 
 const TABS: { id: Tab; label: string; filename: string; mime: string }[] = [
   { id: 'css', label: 'CSS', filename: 'iris-palette.css', mime: 'text/css' },
@@ -25,6 +26,12 @@ const TABS: { id: Tab; label: string; filename: string; mime: string }[] = [
   { id: 'swift', label: 'Swift', filename: 'IrisPalette.swift', mime: 'text/x-swift' },
   { id: 'text', label: 'Text', filename: 'iris-palette.txt', mime: 'text/plain' },
   { id: 'json', label: 'JSON', filename: 'iris-palette.json', mime: 'application/json' },
+  {
+    id: 'tokens',
+    label: 'Tokens',
+    filename: 'iris.tokens.json',
+    mime: 'application/json',
+  },
 ]
 
 type Props = {
@@ -91,6 +98,7 @@ export function ExportPanel({
     if (tab === 'android') return toAndroidXml(palette)
     if (tab === 'swift') return toSwift(palette)
     if (tab === 'text') return `${toSwatchList(palette)}\n`
+    if (tab === 'tokens') return toDesignTokens(palette, document.name)
     return toJson(document)
   }, [tab, palette, document])
 
@@ -185,7 +193,8 @@ export function ExportPanel({
 
       <p className="export__hint">
         Tokens follow the swatch order; the Ramps tab adds eleven OKLCH tints and shades for
-        every swatch. The JSON export matches{' '}
+        every swatch, and Tokens wraps the palette plus ramps in W3C Design Tokens JSON. The JSON
+        export matches{' '}
         <code>schema.json</code> in the repository, and the share link carries the palette,
         vision mode and contrast pair in the URL.
       </p>

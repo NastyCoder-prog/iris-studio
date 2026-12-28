@@ -75,6 +75,36 @@ export function toRampsCss(palette: PaletteColor[]): string {
   return `:root {\n${blocks.join('\n\n')}\n}\n`
 }
 
+export function toDesignTokens(palette: PaletteColor[], name?: string): string {
+  const base: Record<string, unknown> = {}
+  const ramps: Record<string, unknown> = {}
+
+  palette.forEach((color, index) => {
+    const { r, g, b } = color.rgb
+    base[tokenName(index)] = {
+      $value: color.hex,
+      $description: `swatch ${index + 1} · ${Math.round(color.population * 100)}% of image · rgb(${r}, ${g}, ${b})`,
+    }
+    const steps: Record<string, unknown> = {}
+    for (const item of buildRamp(color.hex)) {
+      steps[String(item.step)] = { $value: item.hex }
+    }
+    ramps[tokenName(index)] = steps
+  })
+
+  const title = name?.trim().slice(0, 40)
+  const document = {
+    $schema: 'https://design-tokens.org/schema.json',
+    ...(title ? { $description: title } : {}),
+    color: {
+      $type: 'color',
+      ...base,
+      ramps,
+    },
+  }
+  return `${JSON.stringify(document, null, 2)}\n`
+}
+
 export function toTailwind(palette: PaletteColor[]): string {
   const lines = palette.map((color, index) => `  --color-${tokenName(index)}: ${color.hex};`)
   return `@theme {\n${lines.join('\n')}\n}\n`
