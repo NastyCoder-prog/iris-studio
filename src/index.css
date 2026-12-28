@@ -1682,6 +1682,10 @@ main,
   color: var(--ink-faint);
 }
 
+.segmented--tabs {
+  flex-wrap: wrap;
+}
+
 .code {
   min-height: 168px;
   max-height: 240px;

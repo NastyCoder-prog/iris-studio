@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { hexToRgb } from './color'
 import { contrastReport, formatRatio, rateContrast } from './contrast'
-import { buildPaletteDocument, toCss, toJson, toSwatchList, toTailwind } from './export'
+import {
+  buildPaletteDocument,
+  toAndroidXml,
+  toCss,
+  toJson,
+  toScss,
+  toSvgCard,
+  toSwatchList,
+  toSwift,
+  toTailwind,
+} from './export'
 
 const palette = [
   { hex: '#14130f', rgb: hexToRgb('#14130f'), population: 0.6 },
@@ -77,5 +87,49 @@ describe('palette exports', () => {
     const parsed = JSON.parse(toJson(document))
     expect(parsed.colors).toHaveLength(2)
     expect(parsed.contrast.background).toBe('#f4f1e8')
+  })
+})
+
+describe('extra export formats', () => {
+  it('writes SCSS variables', () => {
+    expect(toScss(palette)).toBe('$iris-1: #14130f;\n$iris-2: #f4f1e8;\n')
+  })
+
+  it('writes Android color resources with full alpha', () => {
+    const xml = toAndroidXml(palette)
+    expect(xml).toContain('<color name="iris_1">#FF14130F</color>')
+    expect(xml).toContain('<color name="iris_2">#FFF4F1E8</color>')
+    expect(xml.startsWith('<?xml version="1.0" encoding="utf-8"?>')).toBe(true)
+  })
+
+  it('writes Swift UIColor extensions', () => {
+    const swift = toSwift(palette)
+    expect(swift).toContain('import UIKit')
+    expect(swift).toContain('static let iris1 = UIColor(red: 0.078, green: 0.075, blue: 0.059, alpha: 1.0)')
+    expect(swift).toContain('/// #f4f1e8')
+  })
+
+  it('writes a standalone SVG palette card', () => {
+    const svg = toSvgCard(palette, 'Summer <draft>')
+    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true)
+    expect(svg).toContain('fill="#14130f"')
+    expect(svg).toContain('fill="#f4f1e8"')
+    expect(svg).toContain('>#14130f</text>')
+    expect(svg).toContain('Summer &lt;draft&gt;')
+    expect(svg).toContain('60%')
+    expect(svg.match(/<rect x=/g)?.length).toBe(2)
+  })
+
+  it('lays out eight colors in a four-column grid', () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      hex: `#00000${index}`,
+      rgb: hexToRgb(`#00000${index}`),
+      population: 0,
+    }))
+    const svg = toSvgCard(many)
+    expect(svg.match(/<rect x=/g)?.length).toBe(8)
+    expect(svg).toContain('width="900"')
+    const heights = [...svg.matchAll(/<rect x="[\d.]+" y="([\d.]+)"/g)].map((m) => m[1])
+    expect(new Set(heights).size).toBe(2)
   })
 })

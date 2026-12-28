@@ -1,19 +1,26 @@
 import { useMemo, useState } from 'react'
 import {
   downloadText,
+  toAndroidXml,
   toCss,
   toJson,
+  toScss,
+  toSvgCard,
+  toSwift,
   toTailwind,
   type PaletteDocument,
 } from '../lib/export'
 import type { PaletteColor } from '../lib/palette'
 
-type Tab = 'css' | 'json' | 'tailwind'
+type Tab = 'css' | 'tailwind' | 'scss' | 'android' | 'swift' | 'json'
 
 const TABS: { id: Tab; label: string; filename: string; mime: string }[] = [
   { id: 'css', label: 'CSS', filename: 'iris-palette.css', mime: 'text/css' },
-  { id: 'json', label: 'JSON', filename: 'iris-palette.json', mime: 'application/json' },
   { id: 'tailwind', label: 'Tailwind', filename: 'iris-tailwind.css', mime: 'text/css' },
+  { id: 'scss', label: 'SCSS', filename: 'iris-palette.scss', mime: 'text/x-scss' },
+  { id: 'android', label: 'Android', filename: 'iris-palette.xml', mime: 'application/xml' },
+  { id: 'swift', label: 'Swift', filename: 'IrisPalette.swift', mime: 'text/x-swift' },
+  { id: 'json', label: 'JSON', filename: 'iris-palette.json', mime: 'application/json' },
 ]
 
 type Props = {
@@ -28,8 +35,11 @@ export function ExportPanel({ palette, document, shareUrl, onCopy }: Props) {
 
   const content = useMemo(() => {
     if (tab === 'css') return toCss(palette)
-    if (tab === 'json') return toJson(document)
-    return toTailwind(palette)
+    if (tab === 'tailwind') return toTailwind(palette)
+    if (tab === 'scss') return toScss(palette)
+    if (tab === 'android') return toAndroidXml(palette)
+    if (tab === 'swift') return toSwift(palette)
+    return toJson(document)
   }, [tab, palette, document])
 
   const active = TABS.find((item) => item.id === tab) ?? TABS[0]
@@ -82,6 +92,15 @@ export function ExportPanel({ palette, document, shareUrl, onCopy }: Props) {
           onClick={() => downloadText(active.filename, content, active.mime)}
         >
           Download
+        </button>
+        <button
+          type="button"
+          className="btn btn--small"
+          onClick={() =>
+            downloadText('iris-palette.svg', toSvgCard(palette), 'image/svg+xml')
+          }
+        >
+          SVG card
         </button>
         <button
           type="button"
