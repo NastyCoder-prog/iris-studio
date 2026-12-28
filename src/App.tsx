@@ -6,6 +6,7 @@ import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { ImageDropzone } from './components/ImageDropzone'
 import { ImageStage } from './components/ImageStage'
+import { MockupPreview } from './components/MockupPreview'
 import { PalettePanel } from './components/PalettePanel'
 import { Toast } from './components/Toast'
 import { copyText } from './lib/clipboard'
@@ -333,6 +334,19 @@ export default function App() {
             />
           </article>
         </section>
+
+        {palette.length > 0 && (
+          <section className="studio studio--single" aria-label="Palette preview">
+            <article id="preview" className="panel">
+              <div className="panel__head">
+                <span className="step">05</span>
+                <h2>Preview</h2>
+                <span className="panel__meta">on a mockup</span>
+              </div>
+              <MockupPreview palette={palette} onCopy={handleCopy} />
+            </article>
+          </section>
+        )}
 
         <About />
       </main>

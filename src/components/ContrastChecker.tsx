@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
 import { formatRatio, suggestAccessibleShades, type ContrastReport } from '../lib/contrast'
 import type { PaletteColor } from '../lib/palette'
+import { ContrastMatrix } from './ContrastMatrix'
 
 type Props = {
   foreground: string
@@ -252,6 +253,13 @@ export function ContrastChecker({ foreground, background, report, palette, onCha
           )}
         </div>
       </div>
+
+      <ContrastMatrix
+        colors={palette.map((color) => color.hex)}
+        foreground={foreground}
+        background={background}
+        onPick={onChange}
+      />
 
       <div className="contrast-actions">
         <button
