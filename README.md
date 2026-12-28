@@ -19,8 +19,9 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 5. **Contrast checker.** Pick a text color and a background color from the palette, with the color wells or by typing hex. You get the exact WCAG 2.1 ratio plus AA / AAA pass badges for body text and large text. Swapping colors or picking "best text for background" is one click. The **palette contrast matrix** shows every color pair at once, and when a pair fails, IRIS suggests the **closest passing shades** (same hue, nudged in lightness) for the text or the background with one-click apply.
 6. **Palette preview on a mockup.** See the palette applied to a small landing-page mockup, with roles assigned automatically (surface, ink, accent, highlight) and a light/dark surface toggle. Click a role to copy its hex.
 7. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, SCSS variables, Android `colors.xml` resources, a Swift `UIColor` extension, a plain-text swatch list, or a JSON document with hex, RGB, HSL and population validated against [`schema.json`](schema.json). There is also a one-click **SVG palette card** download for sharing, and **Import JSON** loads an exported palette document (or a plain array of hex strings) back into the studio.
-8. **Saved palettes.** Save the current palette (with its name) into a small local library stored in `localStorage`. Click a saved palette to load it even without an image, or delete it. Nothing leaves the browser.
-9. **Share links.** The palette name, palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
+8. **Color-vision audit.** Every pair of palette colors is scored with CIEDE2000 (ΔE00) under normal vision and through all four color-vision simulations. The audit panel ranks pairs from most to least alike, shows each pair as it looks under its worst scenario, and flags anything below ΔE00 12. Each flagged pair gets a **nudge**: the closest HSL-lightness shift that brings the pair to ΔE00 20 without creating a new clash with the rest of the palette. Clicking a nudge edits the swatch (so Undo steps back), with a scorecard per vision type up top.
+9. **Saved palettes.** Save the current palette (with its name) into a small local library stored in `localStorage`. Click a saved palette to load it even without an image, or delete it. Nothing leaves the browser.
+10. **Share links.** The palette name, palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
 
 ## Why
 
@@ -38,7 +39,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 85 unit tests (vitest)
+bun run test       # 132 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build
@@ -52,6 +53,8 @@ bun run preview    # serve the production build
 | Median-cut quantizer | `src/lib/palette.ts` | buckets pixels in 5-bit RGB space, splits the widest bucket, averages clusters, reports coverage; locked hexes pull nearby pixels first |
 | Vision simulation | `src/lib/colorblind.ts` | sRGB → linear RGB, Machado et al. (2009) severity-1.0 matrices, gamma re-encode |
 | WCAG contrast | `src/lib/contrast.ts` | luminance ratio, AA/AAA thresholds, and closest passing shades found by scanning HSL lightness at fixed hue/saturation |
+| Color difference | `src/lib/deltae.ts` | sRGB → CIELAB (D65) and CIEDE2000 (Sharma, Wu & Dalal 2005), tested against published reference pairs |
+| Vision audit | `src/lib/audit.ts` | scores every palette pair in normal vision and the four simulations; grades pairs at ΔE00 5 / 12 / 25; finds same-hue lightness nudges that clear the threshold without new clashes |
 | Mockup roles | `src/lib/mockup.ts` | assigns palette colors to surface, ink, accent and highlight roles and derives tinted surfaces/lines |
 | Pixel picking | `src/lib/pick.ts` | maps pointer coordinates onto original image pixels for the eyedropper |
 | Exports | `src/lib/export.ts` | CSS variables, Tailwind `@theme`, SCSS, Android XML, Swift, plain-text list, schema-shaped JSON, standalone SVG card |
@@ -110,10 +113,11 @@ The output is a static site in `dist/`. This repo already deploys to GitHub Page
 src/
   App.tsx            state orchestration, paste/drop handlers, hash sync
   components/        Header, ImageDropzone, ImageStage, PalettePanel,
-                     ContrastChecker, ContrastMatrix, MockupPreview,
+                     ContrastChecker, ContrastMatrix, VisionAudit, MockupPreview,
                      ExportPanel, About, Footer, Toast, IrisMark
-  lib/               color, palette, colorblind, contrast, mockup, export,
-                     share, import, library, history, image, pick, clipboard (+ tests)
+  lib/               color, palette, colorblind, contrast, deltae, audit, mockup,
+                     export, share, import, library, history, image, pick,
+                     clipboard (+ tests)
   index.css          the whole design system
 public/              sample poster + favicon
 schema.json          JSON Schema for the JSON export

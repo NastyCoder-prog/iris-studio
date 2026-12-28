@@ -9,6 +9,7 @@ import { ImageStage } from './components/ImageStage'
 import { MockupPreview } from './components/MockupPreview'
 import { PalettePanel } from './components/PalettePanel'
 import { Toast } from './components/Toast'
+import { VisionAudit } from './components/VisionAudit'
 import { copyText } from './lib/clipboard'
 import type { VisionType } from './lib/colorblind'
 import { normalizeHex } from './lib/color'
@@ -256,6 +257,15 @@ export default function App() {
     setLocked((previous) => previous.filter((hex) => hexes.has(hex)))
     notify('Undid palette change')
   }, [paletteHistory, notify])
+
+  const handleAuditFix = useCallback(
+    (index: number, hex: string) => {
+      if (handleEditColor(index, hex)) {
+        notify(`Nudged swatch ${String(index + 1).padStart(2, '0')} to ${hex}`)
+      }
+    },
+    [handleEditColor, notify],
+  )
 
   const handleRedo = useCallback(() => {
     const next = redoHistory(paletteHistory)
@@ -569,10 +579,23 @@ export default function App() {
         </section>
 
         {palette.length > 0 && (
+          <section className="studio studio--single" aria-label="Color-vision audit">
+            <article id="audit" className="panel">
+              <div className="panel__head">
+                <span className="step">05</span>
+                <h2>Vision audit</h2>
+                <span className="panel__meta">ΔE00 · 5 vision modes</span>
+              </div>
+              <VisionAudit palette={palette} onApplyColor={handleAuditFix} />
+            </article>
+          </section>
+        )}
+
+        {palette.length > 0 && (
           <section className="studio studio--single" aria-label="Palette preview">
             <article id="preview" className="panel">
               <div className="panel__head">
-                <span className="step">05</span>
+                <span className="step">06</span>
                 <h2>Preview</h2>
                 <span className="panel__meta">on a mockup</span>
               </div>

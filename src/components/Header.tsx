@@ -10,6 +10,7 @@ export function Header() {
       <nav className="site-nav" aria-label="Sections">
         <a href="#studio">Studio</a>
         <a href="#contrast">Contrast</a>
+        <a href="#audit">Audit</a>
         <a href="#export">Export</a>
         <a href="#preview">Preview</a>
         <a href="#about">How it works</a>
