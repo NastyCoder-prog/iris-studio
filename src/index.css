@@ -2536,3 +2536,121 @@ main,
   line-height: 1.55;
   color: var(--ink-soft);
 }
+
+/* Tints and shades */
+.ramps {
+  display: grid;
+  gap: 14px;
+}
+
+.ramps__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ramps__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ramps__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-bright);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.ramps__pick:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.ramps__pick.is-active {
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ramps__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 19, 15, 0.25);
+}
+
+.ramps__base {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
+.ramps__base code {
+  color: var(--ink);
+}
+
+.ramps__scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.ramps__grid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(64px, 1fr));
+  min-width: 720px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ramps__step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 96px;
+  padding: 10px 9px 9px;
+  border: 0;
+  border-right: 1px solid rgba(20, 19, 15, 0.08);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ramps__step:last-child {
+  border-right: 0;
+}
+
+.ramps__step:hover {
+  filter: brightness(1.04);
+}
+
+.ramps__step-num {
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.ramps__step-hex {
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+
+.ramps__hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}

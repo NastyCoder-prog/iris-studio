@@ -4,6 +4,7 @@ import {
   toAndroidXml,
   toCss,
   toJson,
+  toRampsCss,
   toScss,
   toSvgCard,
   toSwift,
@@ -13,11 +14,12 @@ import {
 } from '../lib/export'
 import type { PaletteColor } from '../lib/palette'
 
-type Tab = 'css' | 'tailwind' | 'scss' | 'android' | 'swift' | 'text' | 'json'
+type Tab = 'css' | 'tailwind' | 'ramps' | 'scss' | 'android' | 'swift' | 'text' | 'json'
 
 const TABS: { id: Tab; label: string; filename: string; mime: string }[] = [
   { id: 'css', label: 'CSS', filename: 'iris-palette.css', mime: 'text/css' },
   { id: 'tailwind', label: 'Tailwind', filename: 'iris-tailwind.css', mime: 'text/css' },
+  { id: 'ramps', label: 'Ramps', filename: 'iris-ramps.css', mime: 'text/css' },
   { id: 'scss', label: 'SCSS', filename: 'iris-palette.scss', mime: 'text/x-scss' },
   { id: 'android', label: 'Android', filename: 'iris-palette.xml', mime: 'application/xml' },
   { id: 'swift', label: 'Swift', filename: 'IrisPalette.swift', mime: 'text/x-swift' },
@@ -84,6 +86,7 @@ export function ExportPanel({
   const content = useMemo(() => {
     if (tab === 'css') return toCss(palette)
     if (tab === 'tailwind') return toTailwind(palette)
+    if (tab === 'ramps') return toRampsCss(palette)
     if (tab === 'scss') return toScss(palette)
     if (tab === 'android') return toAndroidXml(palette)
     if (tab === 'swift') return toSwift(palette)
@@ -181,7 +184,8 @@ export function ExportPanel({
       </div>
 
       <p className="export__hint">
-        Tokens follow the swatch order. The JSON export matches{' '}
+        Tokens follow the swatch order; the Ramps tab adds eleven OKLCH tints and shades for
+        every swatch. The JSON export matches{' '}
         <code>schema.json</code> in the repository, and the share link carries the palette,
         vision mode and contrast pair in the URL.
       </p>

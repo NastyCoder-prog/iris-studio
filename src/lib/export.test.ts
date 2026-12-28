@@ -6,6 +6,7 @@ import {
   toAndroidXml,
   toCss,
   toJson,
+  toRampsCss,
   toScss,
   toSvgCard,
   toSwatchList,
@@ -118,6 +119,23 @@ describe('extra export formats', () => {
     expect(svg).toContain('Summer &lt;draft&gt;')
     expect(svg).toContain('60%')
     expect(svg.match(/<rect x=/g)?.length).toBe(2)
+  })
+
+  it('writes an 11-step CSS ramp for every palette color', () => {
+    const css = toRampsCss(palette)
+    expect(css.startsWith(':root {\n')).toBe(true)
+    expect(css.trimEnd().endsWith('}')).toBe(true)
+    expect(css).toContain('--iris-1-50: #')
+    expect(css).toContain('--iris-1-950: #')
+    expect(css).toContain('--iris-2-500: #')
+    expect(css).not.toContain('--iris-3-')
+    const variableLines = css.split('\n').filter((line) => line.trim().startsWith('--iris-'))
+    expect(variableLines).toHaveLength(22)
+    expect(css).toContain('\n\n')
+    const sampleColor = css
+      .split('\n')
+      .find((line) => line.includes('--iris-1-500:'))
+    expect(sampleColor).toMatch(/^  --iris-1-500: #[0-9a-f]{6};$/)
   })
 
   it('lays out eight colors in a four-column grid', () => {

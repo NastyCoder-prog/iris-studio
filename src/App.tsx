@@ -8,6 +8,7 @@ import { ImageDropzone } from './components/ImageDropzone'
 import { ImageStage } from './components/ImageStage'
 import { MockupPreview } from './components/MockupPreview'
 import { PalettePanel } from './components/PalettePanel'
+import { RampPanel } from './components/RampPanel'
 import { Toast } from './components/Toast'
 import { VisionAudit } from './components/VisionAudit'
 import { copyText } from './lib/clipboard'
@@ -579,10 +580,23 @@ export default function App() {
         </section>
 
         {palette.length > 0 && (
+          <section className="studio studio--single" aria-label="Tints and shades">
+            <article id="ramps" className="panel">
+              <div className="panel__head">
+                <span className="step">05</span>
+                <h2>Tints and shades</h2>
+                <span className="panel__meta">OKLCH · 11 steps</span>
+              </div>
+              <RampPanel palette={palette} onCopy={handleCopy} />
+            </article>
+          </section>
+        )}
+
+        {palette.length > 0 && (
           <section className="studio studio--single" aria-label="Color-vision audit">
             <article id="audit" className="panel">
               <div className="panel__head">
-                <span className="step">05</span>
+                <span className="step">06</span>
                 <h2>Vision audit</h2>
                 <span className="panel__meta">ΔE00 · 5 vision modes</span>
               </div>
@@ -595,7 +609,7 @@ export default function App() {
           <section className="studio studio--single" aria-label="Palette preview">
             <article id="preview" className="panel">
               <div className="panel__head">
-                <span className="step">06</span>
+                <span className="step">07</span>
                 <h2>Preview</h2>
                 <span className="panel__meta">on a mockup</span>
               </div>

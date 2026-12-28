@@ -1,6 +1,7 @@
 import { bestTextColor, hexToRgb, rgbToHsl, type HSL, type RGB } from './color'
 import type { ContrastReport } from './contrast'
 import type { PaletteColor } from './palette'
+import { buildRamp } from './ramp'
 
 export type PaletteToken = {
   name: string
@@ -62,6 +63,16 @@ export function toJson(document: PaletteDocument): string {
 export function toCss(palette: PaletteColor[]): string {
   const lines = palette.map((color, index) => `  --${tokenName(index)}: ${color.hex};`)
   return `:root {\n${lines.join('\n')}\n}\n`
+}
+
+export function toRampsCss(palette: PaletteColor[]): string {
+  const blocks = palette.map((color, index) => {
+    const lines = buildRamp(color.hex).map(
+      (item) => `  --${tokenName(index)}-${item.step}: ${item.hex};`,
+    )
+    return lines.join('\n')
+  })
+  return `:root {\n${blocks.join('\n\n')}\n}\n`
 }
 
 export function toTailwind(palette: PaletteColor[]): string {

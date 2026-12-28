@@ -20,8 +20,9 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 6. **Palette preview on a mockup.** See the palette applied to a small landing-page mockup, with roles assigned automatically (surface, ink, accent, highlight) and a light/dark surface toggle. Click a role to copy its hex.
 7. **Exports.** Copy or download the palette as CSS custom properties, Tailwind v4 `@theme` tokens, SCSS variables, Android `colors.xml` resources, a Swift `UIColor` extension, a plain-text swatch list, or a JSON document with hex, RGB, HSL and population validated against [`schema.json`](schema.json). There is also a one-click **SVG palette card** download for sharing, and **Import JSON** loads an exported palette document (or a plain array of hex strings) back into the studio.
 8. **Color-vision audit.** Every pair of palette colors is scored with CIEDE2000 (ΔE00) under normal vision and through all four color-vision simulations. The audit panel ranks pairs from most to least alike, shows each pair as it looks under its worst scenario, and flags anything below ΔE00 12. Each flagged pair gets a **nudge**: the closest HSL-lightness shift that brings the pair to ΔE00 20 without creating a new clash with the rest of the palette. Clicking a nudge edits the swatch (so Undo steps back), with a scorecard per vision type up top.
-9. **Saved palettes.** Save the current palette (with its name) into a small local library stored in `localStorage`. Click a saved palette to load it even without an image, or delete it. Nothing leaves the browser.
-10. **Share links.** The palette name, palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
+9. **Tints and shades.** Pick any swatch and get an 11-step OKLCH ramp from 50 (tint) to 950 (shade). Hue is preserved, lightness follows a fixed scale, and chroma eases toward the sRGB gamut at both ends. Click a step to copy its hex, or export every ramp at once from the **Ramps** tab in Export (`--iris-1-50` … `--iris-1-950`).
+10. **Saved palettes.** Save the current palette (with its name) into a small local library stored in `localStorage`. Click a saved palette to load it even without an image, or delete it. Nothing leaves the browser.
+11. **Share links.** The palette name, palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
 
 ## Why
 
@@ -39,7 +40,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 132 unit tests (vitest)
+bun run test       # 144 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build
@@ -57,7 +58,8 @@ bun run preview    # serve the production build
 | Vision audit | `src/lib/audit.ts` | scores every palette pair in normal vision and the four simulations; grades pairs at ΔE00 5 / 12 / 25; finds same-hue lightness nudges that clear the threshold without new clashes |
 | Mockup roles | `src/lib/mockup.ts` | assigns palette colors to surface, ink, accent and highlight roles and derives tinted surfaces/lines |
 | Pixel picking | `src/lib/pick.ts` | maps pointer coordinates onto original image pixels for the eyedropper |
-| Exports | `src/lib/export.ts` | CSS variables, Tailwind `@theme`, SCSS, Android XML, Swift, plain-text list, schema-shaped JSON, standalone SVG card |
+| Exports | `src/lib/export.ts` | CSS variables, Tailwind `@theme`, SCSS, Android XML, Swift, plain-text list, schema-shaped JSON, standalone SVG card, per-swatch 11-step ramp CSS |
+| Tints & shades | `src/lib/ramp.ts` | sRGB ↔ OKLCH (Ottosson's OKLab), largest in-gamut chroma by bisection, fixed hue with chroma eased toward the gamut at both ends |
 | Share state | `src/lib/share.ts` | compact JSON → base64url in the URL hash, validated on read |
 | Palette import | `src/lib/import.ts` | parses exported JSON documents or hex arrays, validates, deduplicates and caps at 8 colors |
 | Saved palettes | `src/lib/library.ts` | validates and stores up to 12 named palettes in `localStorage` |
@@ -71,6 +73,7 @@ bun run preview    # serve the production build
 
 - **CSS** — `:root { --iris-1: #283e8e; … }`
 - **Tailwind v4** — `@theme { --color-iris-1: #283e8e; … }`
+- **Ramps** — `:root { --iris-1-50: #f5f6ff; … --iris-1-950: #1c1a3a; }` (11 OKLCH steps per swatch)
 - **SCSS** — `$iris-1: #283e8e; …`
 - **Android** — `<color name="iris_1">#FF283E8E</color>` in `res/values/colors.xml`
 - **Swift** — `extension UIColor { static let iris1 = UIColor(red: …) }`
@@ -113,11 +116,11 @@ The output is a static site in `dist/`. This repo already deploys to GitHub Page
 src/
   App.tsx            state orchestration, paste/drop handlers, hash sync
   components/        Header, ImageDropzone, ImageStage, PalettePanel,
-                     ContrastChecker, ContrastMatrix, VisionAudit, MockupPreview,
-                     ExportPanel, About, Footer, Toast, IrisMark
-  lib/               color, palette, colorblind, contrast, deltae, audit, mockup,
-                     export, share, import, library, history, image, pick,
-                     clipboard (+ tests)
+                     ContrastChecker, ContrastMatrix, VisionAudit, RampPanel,
+                     MockupPreview, ExportPanel, About, Footer, Toast, IrisMark
+  lib/               color, palette, colorblind, contrast, deltae, audit, ramp,
+                     mockup, export, share, import, library, history, image,
+                     pick, clipboard (+ tests)
   index.css          the whole design system
 public/              sample poster + favicon
 schema.json          JSON Schema for the JSON export
