@@ -14,6 +14,7 @@ import type { VisionType } from './lib/colorblind'
 import { normalizeHex } from './lib/color'
 import { contrastReport } from './lib/contrast'
 import { buildPaletteDocument, type PaletteDocument } from './lib/export'
+import { parsePaletteImport } from './lib/import'
 import { loadImageSource, type LoadedImage } from './lib/image'
 import {
   addPaletteColor,
@@ -223,6 +224,28 @@ export default function App() {
     [palette],
   )
 
+  const handleImportPalette = useCallback(
+    (text: string): boolean => {
+      const result = parsePaletteImport(text)
+      if (!result.ok) {
+        notify(result.error)
+        return false
+      }
+      const pair = pickContrastPair(result.palette)
+      setPalette(result.palette)
+      setLocked([])
+      setForeground(pair.foreground)
+      setBackground(pair.background)
+      notify(
+        `Imported ${result.palette.length} color${result.palette.length === 1 ? '' : 's'}${
+          result.name ? ` from “${result.name}”` : ''
+        }`,
+      )
+      return true
+    },
+    [notify],
+  )
+
   const clearImage = useCallback(() => {
     if (blobUrlRef.current) {
       URL.revokeObjectURL(blobUrlRef.current)
@@ -403,6 +426,7 @@ export default function App() {
               document={document}
               shareUrl={shareUrl}
               onCopy={handleCopy}
+              onImport={handleImportPalette}
             />
           </article>
         </section>

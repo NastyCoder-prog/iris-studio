@@ -1704,6 +1704,10 @@ main,
 }
 
 .contrast-note,
+.export__file {
+  display: none;
+}
+
 .export__hint {
   margin: 0;
   font-size: 0.8rem;

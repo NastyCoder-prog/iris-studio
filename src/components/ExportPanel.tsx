@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   downloadText,
   toAndroidXml,
@@ -28,9 +28,45 @@ type Props = {
   document: PaletteDocument
   shareUrl: string | null
   onCopy: (text: string, message: string) => void
+  onImport: (text: string) => boolean
 }
 
-export function ExportPanel({ palette, document, shareUrl, onCopy }: Props) {
+function ImportButton({
+  label,
+  onImport,
+}: {
+  label: string
+  onImport: (text: string) => boolean
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn--small"
+        onClick={() => inputRef.current?.click()}
+      >
+        {label}
+      </button>
+      <input
+        ref={inputRef}
+        className="export__file"
+        type="file"
+        accept=".json,application/json"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={async (event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (!file) return
+          onImport(await file.text())
+        }}
+      />
+    </>
+  )
+}
+
+export function ExportPanel({ palette, document, shareUrl, onCopy, onImport }: Props) {
   const [tab, setTab] = useState<Tab>('css')
 
   const content = useMemo(() => {
@@ -49,8 +85,9 @@ export function ExportPanel({ palette, document, shareUrl, onCopy }: Props) {
       <div className="export">
         <p className="export__empty">
           Tokens, JSON and a shareable link show up here as soon as there is a palette to
-          export.
+          export. Already have an IRIS palette JSON file? Import it below.
         </p>
+        <ImportButton label="Import palette JSON" onImport={onImport} />
       </div>
     )
   }
@@ -102,6 +139,7 @@ export function ExportPanel({ palette, document, shareUrl, onCopy }: Props) {
         >
           SVG card
         </button>
+        <ImportButton label="Import JSON" onImport={onImport} />
         <button
           type="button"
           className="btn btn--small"
