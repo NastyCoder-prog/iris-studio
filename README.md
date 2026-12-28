@@ -23,6 +23,7 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 9. **Tints and shades.** Pick any swatch and get an 11-step OKLCH ramp from 50 (tint) to 950 (shade). Hue is preserved, lightness follows a fixed scale, and chroma eases toward the sRGB gamut at both ends. Click a step to copy its hex, preview a 200 → 500 → 800 gradient and copy its CSS, or export every ramp at once from the **Ramps** tab in Export (`--iris-1-50` … `--iris-1-950`).
 10. **Saved palettes.** Save the current palette (with its name) into a small local library stored in `localStorage`. Click a saved palette to load it even without an image, or delete it. Nothing leaves the browser.
 11. **Share links.** The palette name, palette, active vision mode and contrast pair are encoded into the URL hash (`#p=…`). Open the link and the palette comes back — the image itself never leaves your machine.
+12. **Installable & offline.** A web app manifest and a small service worker make production builds installable as a standalone app. The app shell, fonts, styles and scripts are cached after the first visit, so IRIS opens and works without a network connection; navigations go network-first with the cached shell as fallback, so a new deploy is picked up on the next online load.
 
 ## Why
 
@@ -40,7 +41,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 153 unit tests (vitest)
+bun run test       # 156 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build
@@ -65,6 +66,7 @@ bun run preview    # serve the production build
 | Saved palettes | `src/lib/library.ts` | validates and stores up to 12 named palettes in `localStorage` |
 | Palette history | `src/lib/history.ts` | bounded 30-step undo/redo stack with no-op detection |
 | Image loading | `src/lib/image.ts` | caps huge images, handles blob URLs and SVGs, rejects non-images |
+| Offline | `public/sw.js`, `public/manifest.webmanifest` | cache-first hashed assets, network-first navigations with cached `index.html` fallback, cache cleanup on activate |
 | UI | `src/components/` + `src/App.tsx` | React 19 + TypeScript, hand-written CSS in `src/index.css` |
 
 **Stack:** Bun, Vite 8, React 19, TypeScript 7, Vitest 5, oxlint, self-hosted fonts (Fraunces, Instrument Sans, JetBrains Mono via Fontsource). No UI framework, no analytics, no backend.
@@ -123,7 +125,7 @@ src/
                      mockup, export, share, import, library, history, image,
                      pick, clipboard (+ tests)
   index.css          the whole design system
-public/              sample poster + favicon
+public/              sample poster, favicon, web app manifest, service worker
 schema.json          JSON Schema for the JSON export
 docs/                README screenshots
 ```
