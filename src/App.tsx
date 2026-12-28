@@ -28,6 +28,7 @@ import {
   editPaletteColor,
   extractPalette,
   MAX_PALETTE_COLORS,
+  movePaletteColor,
   paletteFromHexes,
   pickContrastPair,
   removePaletteColor,
@@ -219,6 +220,13 @@ export default function App() {
       return true
     },
     [palette, notify],
+  )
+
+  const handleMoveColor = useCallback(
+    (index: number, offset: number) => {
+      setPalette(movePaletteColor(palette, index, offset))
+    },
+    [palette],
   )
 
   const handlePickColor = useCallback(
@@ -453,6 +461,7 @@ export default function App() {
               onEditColor={handleEditColor}
               onAddColor={handleAddColor}
               onRemoveColor={handleRemoveColor}
+              onMoveColor={handleMoveColor}
               onCopy={handleCopy}
               savedPalettes={savedPalettes}
               onSavePalette={handleSavePalette}

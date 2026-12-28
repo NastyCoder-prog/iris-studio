@@ -5,6 +5,7 @@ import {
   editPaletteColor,
   extractPalette,
   MAX_PALETTE_COLORS,
+  movePaletteColor,
   pickContrastPair,
   removePaletteColor,
 } from './palette'
@@ -206,5 +207,38 @@ describe('palette editing', () => {
   it('removes a swatch by index', () => {
     expect(removePaletteColor(base, 0).map((color) => color.hex)).toEqual(['#eeeeee'])
     expect(removePaletteColor(base, 5)).toHaveLength(2)
+  })
+})
+
+describe('palette reordering', () => {
+  const colors = ['#111111', '#222222', '#333333'].map((hex) => ({
+    hex,
+    rgb: hexToRgb(hex),
+    population: 0,
+  }))
+
+  it('moves a swatch by offset', () => {
+    expect(movePaletteColor(colors, 0, 1).map((color) => color.hex)).toEqual([
+      '#222222',
+      '#111111',
+      '#333333',
+    ])
+    expect(movePaletteColor(colors, 2, -1).map((color) => color.hex)).toEqual([
+      '#111111',
+      '#333333',
+      '#222222',
+    ])
+    expect(movePaletteColor(colors, 0, 2).map((color) => color.hex)).toEqual([
+      '#222222',
+      '#333333',
+      '#111111',
+    ])
+  })
+
+  it('returns the palette unchanged for out-of-range moves', () => {
+    const same = movePaletteColor(colors, 0, -1)
+    expect(same).toBe(colors)
+    expect(movePaletteColor(colors, 2, 1)).toBe(colors)
+    expect(movePaletteColor(colors, 9, 1)).toBe(colors)
   })
 })

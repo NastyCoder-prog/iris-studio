@@ -230,6 +230,22 @@ export function addPaletteColor(palette: PaletteColor[], input: string): Palette
   return [...palette, { hex, rgb: hexToRgb(hex), population: 0 }]
 }
 
+export function movePaletteColor(
+  palette: PaletteColor[],
+  index: number,
+  offset: number,
+): PaletteColor[] {
+  const target = index + offset
+  if (index < 0 || index >= palette.length || target < 0 || target >= palette.length) {
+    return palette
+  }
+  if (target === index) return [...palette]
+  const next = [...palette]
+  const [moved] = next.splice(index, 1)
+  next.splice(target, 0, moved)
+  return next
+}
+
 export function removePaletteColor(palette: PaletteColor[], index: number): PaletteColor[] {
   return palette.filter((_, at) => at !== index)
 }

@@ -14,6 +14,7 @@ type Props = {
   onEditColor: (index: number, hex: string) => boolean
   onAddColor: (hex: string) => boolean
   onRemoveColor: (index: number) => void
+  onMoveColor: (index: number, offset: number) => void
   onCopy: (hex: string, message: string) => void
   savedPalettes: SavedPalette[]
   onSavePalette: () => void
@@ -60,6 +61,8 @@ function PaletteEditor({
   submitLabel,
   onApply,
   onRemove,
+  onMoveLeft,
+  onMoveRight,
   onClose,
 }: {
   title: string
@@ -67,6 +70,8 @@ function PaletteEditor({
   submitLabel: string
   onApply: (hex: string) => boolean
   onRemove?: () => void
+  onMoveLeft?: () => void
+  onMoveRight?: () => void
   onClose: () => void
 }) {
   const [draft, setDraft] = useState(initialHex)
@@ -112,6 +117,16 @@ function PaletteEditor({
       <button type="submit" className="btn btn--small">
         {submitLabel}
       </button>
+      {onMoveLeft && (
+        <button type="button" className="btn btn--small" aria-label="Move swatch left" onClick={onMoveLeft}>
+          ← Move
+        </button>
+      )}
+      {onMoveRight && (
+        <button type="button" className="btn btn--small" aria-label="Move swatch right" onClick={onMoveRight}>
+          Move →
+        </button>
+      )}
       {onRemove && (
         <button
           type="button"
@@ -210,6 +225,7 @@ export function PalettePanel({
   onEditColor,
   onAddColor,
   onRemoveColor,
+  onMoveColor,
   onCopy,
   savedPalettes,
   onSavePalette,
@@ -350,16 +366,32 @@ export function PalettePanel({
           submitLabel="Apply"
           onApply={(hex) => onEditColor(editingIndex, hex)}
           onRemove={() => onRemoveColor(editingIndex)}
+          onMoveLeft={
+            editingIndex > 0
+              ? () => {
+                  onMoveColor(editingIndex, -1)
+                  setEditing(editingIndex - 1)
+                }
+              : undefined
+          }
+          onMoveRight={
+            editingIndex < palette.length - 1
+              ? () => {
+                  onMoveColor(editingIndex, 1)
+                  setEditing(editingIndex + 1)
+                }
+              : undefined
+          }
           onClose={() => setEditing(null)}
         />
       )}
 
       <p className="palette__hint">
         Click a swatch to copy its hex. Lock a swatch to keep it when you change the palette
-        size or load a new image, or use the pencil to edit or remove it.{' '}
+        size or load a new image, or use the pencil to edit, reorder or remove it.{' '}
         {mode !== 'normal'
           ? 'Swatches preview how they look with simulated vision; exported tokens keep the true colors.'
-          : 'Swatches are ordered by how much of the image they cover.'}
+          : 'Swatches start ordered by how much of the image they cover.'}
         {locked.length > 0 && ` ${locked.length} locked.`}
       </p>
 
