@@ -42,6 +42,8 @@ import {
   pickContrastPair,
   removePaletteColor,
   type PaletteColor,
+  sortPalette,
+  type PaletteSort,
 } from './lib/palette'
 import { buildShareUrl, encodeShareState, readShareHash } from './lib/share'
 
@@ -248,6 +250,17 @@ export default function App() {
       commitPalette(movePaletteColor(palette, index, offset))
     },
     [palette, commitPalette],
+  )
+
+  const handleSortPalette = useCallback(
+    (sort: PaletteSort) => {
+      const next = sortPalette(palette, sort)
+      if (next.every((color, index) => color.hex === palette[index]?.hex)) return
+      commitPalette(next)
+      const label = sort === 'coverage' ? 'image coverage' : sort
+      notify(`Sorted palette by ${label}`)
+    },
+    [palette, commitPalette, notify],
   )
 
   const handleUndo = useCallback(() => {
@@ -534,6 +547,7 @@ export default function App() {
               onAddColor={handleAddColor}
               onRemoveColor={handleRemoveColor}
               onMoveColor={handleMoveColor}
+              onSort={handleSortPalette}
               canUndo={canUndo}
               canRedo={canRedo}
               onUndo={handleUndo}

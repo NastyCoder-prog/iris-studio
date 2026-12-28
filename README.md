@@ -12,7 +12,7 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 
 ## What it does
 
-1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex. Use the pencil on any swatch to edit its color, move it left or right in the palette, or remove it, or **+ Add color** to append a custom color (up to 8 total). Every palette change (edits, adds, removals, moves, imports, new images) is recorded in a 30-step history — undo and redo with the **Undo** / **Redo** buttons or `Ctrl/⌘+Z` and `Ctrl/⌘+Shift+Z`.
+1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex. Use the pencil on any swatch to edit its color, move it left or right in the palette, or remove it, or **+ Add color** to append a custom color (up to 8 total). The **Sort** buttons reorder the palette by image coverage, hue (neutrals last) or lightness in one click, and each sort is a normal undoable palette change. Every palette change (edits, adds, removals, moves, imports, new images) is recorded in a 30-step history — undo and redo with the **Undo** / **Redo** buttons or `Ctrl/⌘+Z` and `Ctrl/⌘+Shift+Z`.
 2. **Swatch locking.** Lock the colors you want to keep — a brand color, a favorite accent — and re-extracting (changing the palette size or loading another image) preserves those exact hexes while filling the remaining slots from the new pixels.
 3. **Eyedropper.** Toggle the eyedropper and click anywhere on the image to sample that pixel’s true color (with a live loupe preview) and append it to the palette.
 4. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
@@ -40,7 +40,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 148 unit tests (vitest)
+bun run test       # 153 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build

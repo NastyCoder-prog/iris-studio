@@ -1,4 +1,4 @@
-import { hexToRgb, normalizeHex, relativeLuminance, rgbToHex, type RGB } from './color'
+import { hexToRgb, normalizeHex, relativeLuminance, rgbToHex, rgbToHsl, type RGB } from './color'
 
 export type PaletteColor = {
   hex: string
@@ -248,6 +248,29 @@ export function movePaletteColor(
 
 export function removePaletteColor(palette: PaletteColor[], index: number): PaletteColor[] {
   return palette.filter((_, at) => at !== index)
+}
+
+export type PaletteSort = 'coverage' | 'hue' | 'lightness'
+
+export const PALETTE_SORTS: { id: PaletteSort; label: string }[] = [
+  { id: 'coverage', label: 'Coverage' },
+  { id: 'hue', label: 'Hue' },
+  { id: 'lightness', label: 'Lightness' },
+]
+
+export function sortPalette(palette: PaletteColor[], sort: PaletteSort): PaletteColor[] {
+  const items = [...palette]
+  if (sort === 'coverage') {
+    return items.sort((a, b) => b.population - a.population)
+  }
+  if (sort === 'lightness') {
+    return items.sort((a, b) => rgbToHsl(a.rgb).l - rgbToHsl(b.rgb).l)
+  }
+  const hueKey = (color: PaletteColor): number => {
+    const hsl = rgbToHsl(color.rgb)
+    return hsl.s < 6 ? 360 + hsl.l : hsl.h
+  }
+  return items.sort((a, b) => hueKey(a) - hueKey(b))
 }
 
 export function pickContrastPair(palette: PaletteColor[]): {

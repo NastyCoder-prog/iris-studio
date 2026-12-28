@@ -6,8 +6,11 @@ import {
   extractPalette,
   MAX_PALETTE_COLORS,
   movePaletteColor,
+  PALETTE_SORTS,
   pickContrastPair,
   removePaletteColor,
+  sortPalette,
+  type PaletteColor,
 } from './palette'
 
 function pixels(colors: number[][], repeats = 50) {
@@ -240,5 +243,72 @@ describe('palette reordering', () => {
     expect(same).toBe(colors)
     expect(movePaletteColor(colors, 2, 1)).toBe(colors)
     expect(movePaletteColor(colors, 9, 1)).toBe(colors)
+  })
+})
+
+describe('sortPalette', () => {
+  const make = (hex: string, population = 0): PaletteColor => ({
+    hex,
+    rgb: hexToRgb(hex),
+    population,
+  })
+
+  it('orders by coverage, highest population first, without mutating the input', () => {
+    const palette = [make('#0000ff', 0.1), make('#ff0000', 0.6), make('#00ff00', 0.3)]
+    const snapshot = palette.map((color) => color.hex)
+    expect(sortPalette(palette, 'coverage').map((color) => color.hex)).toEqual([
+      '#ff0000',
+      '#00ff00',
+      '#0000ff',
+    ])
+    expect(palette.map((color) => color.hex)).toEqual(snapshot)
+  })
+
+  it('orders by hue and leaves neutrals at the end, dark to light', () => {
+    const palette = [
+      make('#808080'),
+      make('#0000ff'),
+      make('#ff0000'),
+      make('#222222'),
+      make('#00ff00'),
+    ]
+    expect(sortPalette(palette, 'hue').map((color) => color.hex)).toEqual([
+      '#ff0000',
+      '#00ff00',
+      '#0000ff',
+      '#222222',
+      '#808080',
+    ])
+  })
+
+  it('orders by lightness, darkest first', () => {
+    const palette = [make('#ffffff'), make('#ff0000'), make('#000000'), make('#808080')]
+    // #808080 sits a hair above pure red's 50% HSL lightness
+    expect(sortPalette(palette, 'lightness').map((color) => color.hex)).toEqual([
+      '#000000',
+      '#ff0000',
+      '#808080',
+      '#ffffff',
+    ])
+  })
+
+  it('keeps the existing order for ties, empty palettes and single colors', () => {
+    const ties = [make('#ff0000'), make('#0000ff'), make('#00ff00')]
+    expect(sortPalette(ties, 'coverage').map((color) => color.hex)).toEqual([
+      '#ff0000',
+      '#0000ff',
+      '#00ff00',
+    ])
+    expect(sortPalette(ties, 'lightness').map((color) => color.hex)).toEqual([
+      '#ff0000',
+      '#0000ff',
+      '#00ff00',
+    ])
+    expect(sortPalette([], 'hue')).toEqual([])
+    expect(sortPalette([make('#123456')], 'lightness')).toHaveLength(1)
+  })
+
+  it('exposes the three sort options in display order', () => {
+    expect(PALETTE_SORTS.map((item) => item.id)).toEqual(['coverage', 'hue', 'lightness'])
   })
 })

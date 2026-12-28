@@ -2,7 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
 import { simulateHex, type VisionType } from '../lib/colorblind'
 import type { SavedPalette } from '../lib/library'
-import { MAX_PALETTE_COLORS, type PaletteColor } from '../lib/palette'
+import {
+  MAX_PALETTE_COLORS,
+  PALETTE_SORTS,
+  sortPalette,
+  type PaletteColor,
+  type PaletteSort,
+} from '../lib/palette'
 
 type Props = {
   palette: PaletteColor[]
@@ -15,6 +21,7 @@ type Props = {
   onAddColor: (hex: string) => boolean
   onRemoveColor: (index: number) => void
   onMoveColor: (index: number, offset: number) => void
+  onSort: (sort: PaletteSort) => void
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
@@ -230,6 +237,7 @@ export function PalettePanel({
   onAddColor,
   onRemoveColor,
   onMoveColor,
+  onSort,
   canUndo,
   canRedo,
   onUndo,
@@ -270,6 +278,13 @@ export function PalettePanel({
       ? editing.index
       : null
   const isFull = palette.length >= MAX_PALETTE_COLORS
+  const activeSort =
+    palette.length < 2
+      ? null
+      : (PALETTE_SORTS.find(({ id }) => {
+          const sorted = sortPalette(palette, id)
+          return sorted.every((color, index) => color.hex === palette[index]?.hex)
+        })?.id ?? null)
 
   return (
     <div className="palette">
@@ -309,6 +324,23 @@ export function PalettePanel({
               onClick={() => onCountChange(value)}
             >
               {value}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="palette__sort">
+        <span className="palette__label">Sort</span>
+        <div className="segmented" role="group" aria-label="Sort palette">
+          {PALETTE_SORTS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className={`segmented__btn${activeSort === id ? ' is-active' : ''}`}
+              aria-pressed={activeSort === id}
+              onClick={() => onSort(id)}
+            >
+              {label}
             </button>
           ))}
         </div>

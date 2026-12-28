@@ -2667,3 +2667,10 @@ main,
   line-height: 1.55;
   color: var(--ink-soft);
 }
+
+.palette__sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
