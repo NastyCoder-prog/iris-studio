@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { contrastRatio, hexToRgb } from './color'
-import { extractPalette, pickContrastPair } from './palette'
+import {
+  addPaletteColor,
+  editPaletteColor,
+  extractPalette,
+  MAX_PALETTE_COLORS,
+  pickContrastPair,
+  removePaletteColor,
+} from './palette'
 
 function pixels(colors: number[][], repeats = 50) {
   const data: number[] = []
@@ -154,5 +161,50 @@ describe('pickContrastPair', () => {
 
   it('falls back to a readable default', () => {
     expect(pickContrastPair([])).toEqual({ foreground: '#141414', background: '#ffffff' })
+  })
+})
+
+describe('palette editing', () => {
+  const base = [
+    { hex: '#111111', rgb: hexToRgb('#111111'), population: 0.7 },
+    { hex: '#eeeeee', rgb: hexToRgb('#eeeeee'), population: 0.3 },
+  ]
+
+  it('edits a swatch color while keeping its population', () => {
+    const next = editPaletteColor(base, 0, '#FF0000')
+    expect(next?.[0]).toEqual({
+      hex: '#ff0000',
+      rgb: hexToRgb('#ff0000'),
+      population: 0.7,
+    })
+    expect(next?.[1]).toBe(base[1])
+  })
+
+  it('rejects edits to invalid or duplicate colors and bad indexes', () => {
+    expect(editPaletteColor(base, 0, 'nope')).toBeNull()
+    expect(editPaletteColor(base, 0, '#eeeeee')).toBeNull()
+    expect(editPaletteColor(base, 9, '#123456')).toBeNull()
+  })
+
+  it('adds a custom color with zero population', () => {
+    const next = addPaletteColor(base, '#ABC')
+    expect(next).toHaveLength(3)
+    expect(next?.[2]).toEqual({ hex: '#aabbcc', rgb: hexToRgb('#aabbcc'), population: 0 })
+  })
+
+  it('rejects duplicate, invalid and over-capacity additions', () => {
+    expect(addPaletteColor(base, '#111111')).toBeNull()
+    expect(addPaletteColor(base, 'zzz')).toBeNull()
+    const full = Array.from({ length: MAX_PALETTE_COLORS }, (_, at) => ({
+      hex: `#00000${at}`,
+      rgb: hexToRgb(`#00000${at}`),
+      population: 0,
+    }))
+    expect(addPaletteColor(full, '#ffffff')).toBeNull()
+  })
+
+  it('removes a swatch by index', () => {
+    expect(removePaletteColor(base, 0).map((color) => color.hex)).toEqual(['#eeeeee'])
+    expect(removePaletteColor(base, 5)).toHaveLength(2)
   })
 })

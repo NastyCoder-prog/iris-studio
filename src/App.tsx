@@ -11,13 +11,18 @@ import { PalettePanel } from './components/PalettePanel'
 import { Toast } from './components/Toast'
 import { copyText } from './lib/clipboard'
 import type { VisionType } from './lib/colorblind'
+import { normalizeHex } from './lib/color'
 import { contrastReport } from './lib/contrast'
 import { buildPaletteDocument, type PaletteDocument } from './lib/export'
 import { loadImageSource, type LoadedImage } from './lib/image'
 import {
+  addPaletteColor,
+  editPaletteColor,
   extractPalette,
+  MAX_PALETTE_COLORS,
   paletteFromHexes,
   pickContrastPair,
+  removePaletteColor,
   type PaletteColor,
 } from './lib/palette'
 import { buildShareUrl, encodeShareState, readShareHash } from './lib/share'
@@ -153,6 +158,62 @@ export default function App() {
       setLocked([...locked, hex])
     },
     [locked, count, notify],
+  )
+
+  const handleEditColor = useCallback(
+    (index: number, hex: string): boolean => {
+      const current = palette[index]
+      const normalized = normalizeHex(hex)
+      if (!current || !normalized) return false
+      if (normalized === current.hex) return true
+      if (palette.some((color, at) => at !== index && color.hex === normalized)) {
+        notify(`${normalized} is already in the palette.`)
+        return false
+      }
+      const next = editPaletteColor(palette, index, normalized)
+      if (!next) return false
+      setPalette(next)
+      setLocked((previous) =>
+        previous.map((item) => (item === current.hex ? normalized : item)),
+      )
+      if (foreground === current.hex) setForeground(normalized)
+      if (background === current.hex) setBackground(normalized)
+      return true
+    },
+    [palette, foreground, background, notify],
+  )
+
+  const handleAddColor = useCallback(
+    (hex: string): boolean => {
+      const normalized = normalizeHex(hex)
+      if (!normalized) {
+        notify('Enter a hex color like #ff5b3a.')
+        return false
+      }
+      if (palette.length >= MAX_PALETTE_COLORS) {
+        notify(`Palette is full — ${MAX_PALETTE_COLORS} colors max. Remove one first.`)
+        return false
+      }
+      if (palette.some((color) => color.hex === normalized)) {
+        notify(`${normalized} is already in the palette.`)
+        return false
+      }
+      const next = addPaletteColor(palette, normalized)
+      if (!next) return false
+      setPalette(next)
+      return true
+    },
+    [palette, notify],
+  )
+
+  const handleRemoveColor = useCallback(
+    (index: number) => {
+      const target = palette[index]
+      if (!target) return
+      setPalette(removePaletteColor(palette, index))
+      setLocked((previous) => previous.filter((item) => item !== target.hex))
+    },
+    [palette],
   )
 
   const clearImage = useCallback(() => {
@@ -301,6 +362,9 @@ export default function App() {
               locked={locked}
               onCountChange={handleCountChange}
               onToggleLock={handleToggleLock}
+              onEditColor={handleEditColor}
+              onAddColor={handleAddColor}
+              onRemoveColor={handleRemoveColor}
               onCopy={handleCopy}
             />
           </article>

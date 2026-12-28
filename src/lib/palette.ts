@@ -205,6 +205,35 @@ export function paletteFromHexes(hexes: string[]): PaletteColor[] {
   return colors
 }
 
+export const MAX_PALETTE_COLORS = 8
+
+export function editPaletteColor(
+  palette: PaletteColor[],
+  index: number,
+  input: string,
+): PaletteColor[] | null {
+  const hex = normalizeHex(input)
+  const current = palette[index]
+  if (!hex || !current) return null
+  if (hex !== current.hex && palette.some((color, at) => at !== index && color.hex === hex)) {
+    return null
+  }
+  return palette.map((color, at) =>
+    at === index ? { ...color, hex, rgb: hexToRgb(hex) } : color,
+  )
+}
+
+export function addPaletteColor(palette: PaletteColor[], input: string): PaletteColor[] | null {
+  if (palette.length >= MAX_PALETTE_COLORS) return null
+  const hex = normalizeHex(input)
+  if (!hex || palette.some((color) => color.hex === hex)) return null
+  return [...palette, { hex, rgb: hexToRgb(hex), population: 0 }]
+}
+
+export function removePaletteColor(palette: PaletteColor[], index: number): PaletteColor[] {
+  return palette.filter((_, at) => at !== index)
+}
+
 export function pickContrastPair(palette: PaletteColor[]): {
   foreground: string
   background: string

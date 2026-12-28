@@ -1,6 +1,7 @@
-import { bestTextColor, hexToRgb } from '../lib/color'
+import { useState, type FormEvent } from 'react'
+import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
 import { simulateHex, type VisionType } from '../lib/colorblind'
-import type { PaletteColor } from '../lib/palette'
+import { MAX_PALETTE_COLORS, type PaletteColor } from '../lib/palette'
 
 type Props = {
   palette: PaletteColor[]
@@ -9,6 +10,9 @@ type Props = {
   locked: string[]
   onCountChange: (count: number) => void
   onToggleLock: (hex: string) => void
+  onEditColor: (index: number, hex: string) => boolean
+  onAddColor: (hex: string) => boolean
+  onRemoveColor: (index: number) => void
   onCopy: (hex: string, message: string) => void
 }
 
@@ -32,6 +36,101 @@ function LockIcon({ locked }: { locked: boolean }) {
   )
 }
 
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+      <path
+        d="M3 13l.8-3 7.4-7.4 2.2 2.2L6 12.2 3 13zM9.9 3.9l2.2 2.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function PaletteEditor({
+  title,
+  initialHex,
+  submitLabel,
+  onApply,
+  onRemove,
+  onClose,
+}: {
+  title: string
+  initialHex: string
+  submitLabel: string
+  onApply: (hex: string) => boolean
+  onRemove?: () => void
+  onClose: () => void
+}) {
+  const [draft, setDraft] = useState(initialHex)
+  const [error, setError] = useState<string | null>(null)
+  const preview = normalizeHex(draft) ?? initialHex
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const normalized = normalizeHex(draft)
+    if (!normalized) {
+      setError('Use 3 or 6 hex digits, like #ff5b3a.')
+      return
+    }
+    setError(null)
+    if (onApply(normalized)) onClose()
+  }
+
+  return (
+    <form className="palette-editor" onSubmit={submit}>
+      <span className="palette-editor__title">{title}</span>
+      <input
+        className="color-well"
+        type="color"
+        aria-label="Pick color"
+        value={preview}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setError(null)
+        }}
+      />
+      <input
+        className="hex-input palette-editor__hex"
+        aria-label="Hex value"
+        value={draft}
+        spellCheck={false}
+        autoComplete="off"
+        placeholder="#ff5b3a"
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setError(null)
+        }}
+      />
+      <button type="submit" className="btn btn--small">
+        {submitLabel}
+      </button>
+      {onRemove && (
+        <button
+          type="button"
+          className="btn btn--small"
+          onClick={() => {
+            onRemove()
+            onClose()
+          }}
+        >
+          Remove
+        </button>
+      )}
+      <button type="button" className="btn btn--small" onClick={onClose}>
+        Cancel
+      </button>
+      {error && (
+        <p className="palette-editor__error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
 export function PalettePanel({
   palette,
   mode,
@@ -39,8 +138,13 @@ export function PalettePanel({
   locked,
   onCountChange,
   onToggleLock,
+  onEditColor,
+  onAddColor,
+  onRemoveColor,
   onCopy,
 }: Props) {
+  const [editing, setEditing] = useState<number | 'new' | null>(null)
+
   if (palette.length === 0) {
     return (
       <div className="palette">
@@ -56,6 +160,9 @@ export function PalettePanel({
       </div>
     )
   }
+
+  const editingIndex = typeof editing === 'number' && palette[editing] ? editing : null
+  const isFull = palette.length >= MAX_PALETTE_COLORS
 
   return (
     <div className="palette">
@@ -116,14 +223,60 @@ export function PalettePanel({
               >
                 <LockIcon locked={isLocked} />
               </button>
+              <button
+                type="button"
+                className="swatch__lock swatch__edit"
+                aria-label={`Edit ${color.hex}`}
+                aria-expanded={editingIndex === index}
+                title="Edit this color"
+                onClick={() => setEditing(editingIndex === index ? null : index)}
+              >
+                <PencilIcon />
+              </button>
             </div>
           )
         })}
       </div>
 
+      <div className="palette__tools">
+        <button
+          type="button"
+          className="palette__add-btn"
+          disabled={isFull}
+          onClick={() => setEditing('new')}
+        >
+          + Add color
+        </button>
+        <span className="palette__tools-hint">
+          {isFull ? `${MAX_PALETTE_COLORS} colors max` : 'Pick a swatch’s pencil to edit or remove it'}
+        </span>
+      </div>
+
+      {editing === 'new' && (
+        <PaletteEditor
+          key="new"
+          title="Add a color"
+          initialHex="#ff5b3a"
+          submitLabel="Add color"
+          onApply={onAddColor}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editingIndex !== null && editing !== 'new' && (
+        <PaletteEditor
+          key={`edit-${editingIndex}-${palette[editingIndex].hex}`}
+          title={`Edit swatch ${String(editingIndex + 1).padStart(2, '0')}`}
+          initialHex={palette[editingIndex].hex}
+          submitLabel="Apply"
+          onApply={(hex) => onEditColor(editingIndex, hex)}
+          onRemove={() => onRemoveColor(editingIndex)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
       <p className="palette__hint">
         Click a swatch to copy its hex. Lock a swatch to keep it when you change the palette
-        size or load a new image.{' '}
+        size or load a new image, or use the pencil to edit or remove it.{' '}
         {mode !== 'normal'
           ? 'Swatches preview how they look with simulated vision; exported tokens keep the true colors.'
           : 'Swatches are ordered by how much of the image they cover.'}
