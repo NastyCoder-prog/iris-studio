@@ -11,6 +11,7 @@ export function Header() {
         <a href="#studio">Studio</a>
         <a href="#contrast">Contrast</a>
         <a href="#export">Export</a>
+        <a href="#preview">Preview</a>
         <a href="#about">How it works</a>
       </nav>
       <a

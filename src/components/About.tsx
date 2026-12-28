@@ -2,7 +2,7 @@ const CARDS = [
   {
     number: '01',
     title: 'Palette, not pixel soup',
-    body: 'Median-cut quantisation samples the image in your browser, splits the widest color box until it has 5–8 swatches, then orders them by coverage.',
+    body: 'Median-cut quantisation samples the image in your browser, splits the widest color box until it has 5–8 swatches, and orders them by coverage. Lock any swatch to keep it across re-extractions.',
   },
   {
     number: '02',
@@ -12,7 +12,7 @@ const CARDS = [
   {
     number: '03',
     title: 'Contrast you can defend',
-    body: 'Live WCAG 2.1 ratios with AA and AAA badges for body and large text, computed on your true colors. Swap, pick from the palette, or snap to the best text color.',
+    body: 'Live WCAG 2.1 ratios with AA and AAA badges, a full palette-pair matrix, and the closest passing shade suggested for any pair that fails — computed on your true colors.',
   },
   {
     number: '04',
