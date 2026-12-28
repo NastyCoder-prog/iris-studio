@@ -14,6 +14,13 @@ import type { VisionType } from './lib/colorblind'
 import { normalizeHex } from './lib/color'
 import { contrastReport } from './lib/contrast'
 import { buildPaletteDocument, type PaletteDocument } from './lib/export'
+import {
+  createHistory,
+  pushHistory,
+  redoHistory,
+  undoHistory,
+  type History,
+} from './lib/history'
 import { parsePaletteImport } from './lib/import'
 import {
   addSavedPalette,
@@ -48,6 +55,12 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024
 const DEFAULT_FOREGROUND = '#141414'
 const DEFAULT_BACKGROUND = '#f4f1e8'
 
+function samePalette(a: PaletteColor[], b: PaletteColor[]): boolean {
+  return (
+    a.length === b.length && a.every((color, index) => color.hex === b[index].hex)
+  )
+}
+
 function isImageFile(file: File): boolean {
   if (file.type.startsWith('image/')) return true
   return /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(file.name)
@@ -56,9 +69,15 @@ function isImageFile(file: File): boolean {
 export default function App() {
   const [initialShare] = useState(() => readShareHash(window.location.hash))
   const [source, setSource] = useState<SourceState | null>(null)
-  const [palette, setPalette] = useState<PaletteColor[]>(() =>
-    initialShare ? paletteFromHexes(initialShare.colors) : [],
+  const [paletteHistory, setPaletteHistory] = useState<History<PaletteColor[]>>(() =>
+    createHistory(initialShare ? paletteFromHexes(initialShare.colors) : []),
   )
+  const palette = paletteHistory.present
+  const canUndo = paletteHistory.past.length > 0
+  const canRedo = paletteHistory.future.length > 0
+  const commitPalette = useCallback((next: PaletteColor[]) => {
+    setPaletteHistory((previous) => pushHistory(previous, next, samePalette))
+  }, [])
   const [mode, setMode] = useState<VisionType>(() => initialShare?.mode ?? 'normal')
   const [count, setCount] = useState(DEFAULT_COUNT)
   const [locked, setLocked] = useState<string[]>([])
@@ -113,7 +132,7 @@ export default function App() {
 
         setSource({ loaded, name, url })
         setLocked([])
-        setPalette(next)
+        commitPalette(next)
         setForeground(pair.foreground)
         setBackground(pair.background)
       } catch (cause) {
@@ -123,7 +142,7 @@ export default function App() {
         setLoading(false)
       }
     },
-    [count],
+    [count, commitPalette],
   )
 
   const handleFile = useCallback(
@@ -154,11 +173,11 @@ export default function App() {
       if (!source) return
       const next = extractPalette(source.loaded.data, nextCount, { locked: keptLocked })
       const pair = pickContrastPair(next)
-      setPalette(next)
+      commitPalette(next)
       setForeground(pair.foreground)
       setBackground(pair.background)
     },
-    [source, locked],
+    [source, locked, commitPalette],
   )
 
   const handleToggleLock = useCallback(
@@ -188,7 +207,7 @@ export default function App() {
       }
       const next = editPaletteColor(palette, index, normalized)
       if (!next) return false
-      setPalette(next)
+      commitPalette(next)
       setLocked((previous) =>
         previous.map((item) => (item === current.hex ? normalized : item)),
       )
@@ -196,7 +215,7 @@ export default function App() {
       if (background === current.hex) setBackground(normalized)
       return true
     },
-    [palette, foreground, background, notify],
+    [palette, foreground, background, notify, commitPalette],
   )
 
   const handleAddColor = useCallback(
@@ -216,18 +235,36 @@ export default function App() {
       }
       const next = addPaletteColor(palette, normalized)
       if (!next) return false
-      setPalette(next)
+      commitPalette(next)
       return true
     },
-    [palette, notify],
+    [palette, notify, commitPalette],
   )
 
   const handleMoveColor = useCallback(
     (index: number, offset: number) => {
-      setPalette(movePaletteColor(palette, index, offset))
+      commitPalette(movePaletteColor(palette, index, offset))
     },
-    [palette],
+    [palette, commitPalette],
   )
+
+  const handleUndo = useCallback(() => {
+    const next = undoHistory(paletteHistory)
+    if (next === paletteHistory) return
+    setPaletteHistory(next)
+    const hexes = new Set(next.present.map((color) => color.hex))
+    setLocked((previous) => previous.filter((hex) => hexes.has(hex)))
+    notify('Undid palette change')
+  }, [paletteHistory, notify])
+
+  const handleRedo = useCallback(() => {
+    const next = redoHistory(paletteHistory)
+    if (next === paletteHistory) return
+    setPaletteHistory(next)
+    const hexes = new Set(next.present.map((color) => color.hex))
+    setLocked((previous) => previous.filter((hex) => hexes.has(hex)))
+    notify('Redid palette change')
+  }, [paletteHistory, notify])
 
   const handlePickColor = useCallback(
     (hex: string) => {
@@ -240,10 +277,10 @@ export default function App() {
     (index: number) => {
       const target = palette[index]
       if (!target) return
-      setPalette(removePaletteColor(palette, index))
+      commitPalette(removePaletteColor(palette, index))
       setLocked((previous) => previous.filter((item) => item !== target.hex))
     },
-    [palette],
+    [palette, commitPalette],
   )
 
   const handleImportPalette = useCallback(
@@ -254,7 +291,7 @@ export default function App() {
         return false
       }
       const pair = pickContrastPair(result.palette)
-      setPalette(result.palette)
+      commitPalette(result.palette)
       setLocked([])
       setPaletteName(result.name ?? DEFAULT_PALETTE_NAME)
       setForeground(pair.foreground)
@@ -266,7 +303,7 @@ export default function App() {
       )
       return true
     },
-    [notify],
+    [notify, commitPalette],
   )
 
   const updateSavedPalettes = useCallback((next: SavedPalette[]) => {
@@ -290,14 +327,14 @@ export default function App() {
       const restored = paletteFromHexes(item.colors)
       if (restored.length === 0) return
       const pair = pickContrastPair(restored)
-      setPalette(restored)
+      commitPalette(restored)
       setPaletteName(item.name)
       setLocked([])
       setForeground(pair.foreground)
       setBackground(pair.background)
       notify(`Loaded “${item.name}”`)
     },
-    [notify],
+    [notify, commitPalette],
   )
 
   const handleDeleteSavedPalette = useCallback(
@@ -314,7 +351,7 @@ export default function App() {
       blobUrlRef.current = null
     }
     setSource(null)
-    setPalette([])
+    commitPalette([])
     setLocked([])
     setPaletteName(DEFAULT_PALETTE_NAME)
     setMode('normal')
@@ -326,7 +363,7 @@ export default function App() {
       '',
       `${window.location.pathname}${window.location.search}`,
     )
-  }, [])
+  }, [commitPalette])
 
   const handleContrastChange = useCallback(
     (next: { foreground?: string; background?: string }) => {
@@ -361,6 +398,30 @@ export default function App() {
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
   }, [handleFile])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+      const key = event.key.toLowerCase()
+      if (key !== 'z' && key !== 'y') return
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return
+      }
+      if (key === 'y' || event.shiftKey) {
+        if (!canRedo) return
+        event.preventDefault()
+        handleRedo()
+      } else {
+        if (!canUndo) return
+        event.preventDefault()
+        handleUndo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [canUndo, canRedo, handleUndo, handleRedo])
 
   useEffect(() => {
     if (palette.length === 0) return
@@ -462,6 +523,10 @@ export default function App() {
               onAddColor={handleAddColor}
               onRemoveColor={handleRemoveColor}
               onMoveColor={handleMoveColor}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
               onCopy={handleCopy}
               savedPalettes={savedPalettes}
               onSavePalette={handleSavePalette}

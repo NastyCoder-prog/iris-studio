@@ -15,6 +15,10 @@ type Props = {
   onAddColor: (hex: string) => boolean
   onRemoveColor: (index: number) => void
   onMoveColor: (index: number, offset: number) => void
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
   onCopy: (hex: string, message: string) => void
   savedPalettes: SavedPalette[]
   onSavePalette: () => void
@@ -226,13 +230,17 @@ export function PalettePanel({
   onAddColor,
   onRemoveColor,
   onMoveColor,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
   onCopy,
   savedPalettes,
   onSavePalette,
   onLoadPalette,
   onDeletePalette,
 }: Props) {
-  const [editing, setEditing] = useState<number | 'new' | null>(null)
+  const [editing, setEditing] = useState<{ index: number; hex: string } | 'new' | null>(null)
 
   if (palette.length === 0) {
     return (
@@ -257,13 +265,40 @@ export function PalettePanel({
     )
   }
 
-  const editingIndex = typeof editing === 'number' && palette[editing] ? editing : null
+  const editingIndex =
+    editing !== null && editing !== 'new' && palette[editing.index]?.hex === editing.hex
+      ? editing.index
+      : null
   const isFull = palette.length >= MAX_PALETTE_COLORS
 
   return (
     <div className="palette">
       <div className="palette__toolbar">
-        <span className="palette__label">Swatches</span>
+        <div className="palette__toolbar-left">
+          <span className="palette__label">Swatches</span>
+          <div className="palette__history" role="group" aria-label="Palette history">
+            <button
+              type="button"
+              className="btn btn--small"
+              disabled={!canUndo}
+              onClick={onUndo}
+              aria-label="Undo palette change"
+              title="Undo (Ctrl/⌘+Z)"
+            >
+              ↶ Undo
+            </button>
+            <button
+              type="button"
+              className="btn btn--small"
+              disabled={!canRedo}
+              onClick={onRedo}
+              aria-label="Redo palette change"
+              title="Redo (Ctrl/⌘+Shift+Z)"
+            >
+              ↷ Redo
+            </button>
+          </div>
+        </div>
         <div className="segmented" role="group" aria-label="Number of colors">
           {COUNTS.map((value) => (
             <button
@@ -325,7 +360,11 @@ export function PalettePanel({
                 aria-label={`Edit ${color.hex}`}
                 aria-expanded={editingIndex === index}
                 title="Edit this color"
-                onClick={() => setEditing(editingIndex === index ? null : index)}
+                onClick={() =>
+                  setEditing(
+                    editingIndex === index ? null : { index, hex: color.hex },
+                  )
+                }
               >
                 <PencilIcon />
               </button>
@@ -370,7 +409,7 @@ export function PalettePanel({
             editingIndex > 0
               ? () => {
                   onMoveColor(editingIndex, -1)
-                  setEditing(editingIndex - 1)
+                  setEditing({ index: editingIndex - 1, hex: palette[editingIndex].hex })
                 }
               : undefined
           }
@@ -378,7 +417,7 @@ export function PalettePanel({
             editingIndex < palette.length - 1
               ? () => {
                   onMoveColor(editingIndex, 1)
-                  setEditing(editingIndex + 1)
+                  setEditing({ index: editingIndex + 1, hex: palette[editingIndex].hex })
                 }
               : undefined
           }

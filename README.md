@@ -12,7 +12,7 @@ Drop in an image and IRIS pulls out a usable palette, shows how it looks with fo
 
 ## What it does
 
-1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex. Use the pencil on any swatch to edit its color, move it left or right in the palette, or remove it, or **+ Add color** to append a custom color (up to 8 total).
+1. **Image → palette.** Load a PNG, JPG, WebP, GIF, AVIF or SVG (file picker, drag-and-drop, or paste from the clipboard), or hit **Try a sample**. IRIS samples the image on a canvas and runs a median-cut quantizer to find 5, 6 or 8 colors. Swatches are ordered by how much of the image they cover and clicking one copies its hex. Use the pencil on any swatch to edit its color, move it left or right in the palette, or remove it, or **+ Add color** to append a custom color (up to 8 total). Every palette change (edits, adds, removals, moves, imports, new images) is recorded in a 30-step history — undo and redo with the **Undo** / **Redo** buttons or `Ctrl/⌘+Z` and `Ctrl/⌘+Shift+Z`.
 2. **Swatch locking.** Lock the colors you want to keep — a brand color, a favorite accent — and re-extracting (changing the palette size or loading another image) preserves those exact hexes while filling the remaining slots from the new pixels.
 3. **Eyedropper.** Toggle the eyedropper and click anywhere on the image to sample that pixel’s true color (with a live loupe preview) and append it to the palette.
 4. **Color-vision simulation.** See the image — and each palette swatch — through protanopia, deuteranopia, tritanopia and achromatopsia. Simulation happens in linear RGB with Machado-style matrices, not a simple hue rotation.
@@ -38,7 +38,7 @@ bun run dev        # http://localhost:5173
 No Bun? `npm install && npm run dev` works too.
 
 ```bash
-bun run test       # 81 unit tests (vitest)
+bun run test       # 85 unit tests (vitest)
 bun run lint       # oxlint
 bun run build      # type-check + production build into dist/
 bun run preview    # serve the production build
@@ -58,6 +58,7 @@ bun run preview    # serve the production build
 | Share state | `src/lib/share.ts` | compact JSON → base64url in the URL hash, validated on read |
 | Palette import | `src/lib/import.ts` | parses exported JSON documents or hex arrays, validates, deduplicates and caps at 8 colors |
 | Saved palettes | `src/lib/library.ts` | validates and stores up to 12 named palettes in `localStorage` |
+| Palette history | `src/lib/history.ts` | bounded 30-step undo/redo stack with no-op detection |
 | Image loading | `src/lib/image.ts` | caps huge images, handles blob URLs and SVGs, rejects non-images |
 | UI | `src/components/` + `src/App.tsx` | React 19 + TypeScript, hand-written CSS in `src/index.css` |
 
@@ -112,7 +113,7 @@ src/
                      ContrastChecker, ContrastMatrix, MockupPreview,
                      ExportPanel, About, Footer, Toast, IrisMark
   lib/               color, palette, colorblind, contrast, mockup, export,
-                     share, import, library, image, pick, clipboard (+ tests)
+                     share, import, library, history, image, pick, clipboard (+ tests)
   index.css          the whole design system
 public/              sample poster + favicon
 schema.json          JSON Schema for the JSON export
