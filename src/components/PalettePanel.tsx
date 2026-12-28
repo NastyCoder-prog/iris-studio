@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { bestTextColor, hexToRgb, normalizeHex } from '../lib/color'
 import { simulateHex, type VisionType } from '../lib/colorblind'
+import type { SavedPalette } from '../lib/library'
 import { MAX_PALETTE_COLORS, type PaletteColor } from '../lib/palette'
 
 type Props = {
@@ -14,6 +15,10 @@ type Props = {
   onAddColor: (hex: string) => boolean
   onRemoveColor: (index: number) => void
   onCopy: (hex: string, message: string) => void
+  savedPalettes: SavedPalette[]
+  onSavePalette: () => void
+  onLoadPalette: (item: SavedPalette) => void
+  onDeletePalette: (id: string) => void
 }
 
 const COUNTS = [5, 6, 8]
@@ -131,6 +136,70 @@ function PaletteEditor({
   )
 }
 
+function SavedList({
+  items,
+  canSave,
+  onSave,
+  onLoad,
+  onDelete,
+}: {
+  items: SavedPalette[]
+  canSave: boolean
+  onSave: () => void
+  onLoad: (item: SavedPalette) => void
+  onDelete: (id: string) => void
+}) {
+  return (
+    <div className="library">
+      <div className="library__head">
+        <span className="palette__label">Saved palettes</span>
+        <button
+          type="button"
+          className="btn btn--small"
+          disabled={!canSave}
+          onClick={onSave}
+        >
+          Save current
+        </button>
+      </div>
+      {items.length === 0 ? (
+        <p className="library__empty">
+          Save a palette to keep it in this browser for later. Nothing is uploaded.
+        </p>
+      ) : (
+        <ul className="library__list">
+          {items.map((item) => (
+            <li key={item.id} className="saved">
+              <button
+                type="button"
+                className="saved__main"
+                aria-label={`Load saved palette ${item.name}`}
+                onClick={() => onLoad(item)}
+              >
+                <span className="saved__chips" aria-hidden="true">
+                  {item.colors.map((hex) => (
+                    <i key={hex} style={{ backgroundColor: hex }} />
+                  ))}
+                </span>
+                <span className="saved__name">{item.name}</span>
+                <span className="saved__count">{item.colors.length}</span>
+              </button>
+              <button
+                type="button"
+                className="saved__delete"
+                aria-label={`Delete saved palette ${item.name}`}
+                onClick={() => onDelete(item.id)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export function PalettePanel({
   palette,
   mode,
@@ -142,6 +211,10 @@ export function PalettePanel({
   onAddColor,
   onRemoveColor,
   onCopy,
+  savedPalettes,
+  onSavePalette,
+  onLoadPalette,
+  onDeletePalette,
 }: Props) {
   const [editing, setEditing] = useState<number | 'new' | null>(null)
 
@@ -157,6 +230,13 @@ export function PalettePanel({
           Your palette lands here. Drop in an image on the left, or hit “Try a
           sample”, and IRIS will find the colors that matter.
         </p>
+        <SavedList
+          items={savedPalettes}
+          canSave={false}
+          onSave={onSavePalette}
+          onLoad={onLoadPalette}
+          onDelete={onDeletePalette}
+        />
       </div>
     )
   }
@@ -282,6 +362,14 @@ export function PalettePanel({
           : 'Swatches are ordered by how much of the image they cover.'}
         {locked.length > 0 && ` ${locked.length} locked.`}
       </p>
+
+      <SavedList
+        items={savedPalettes}
+        canSave
+        onSave={onSavePalette}
+        onLoad={onLoadPalette}
+        onDelete={onDeletePalette}
+      />
     </div>
   )
 }

@@ -15,6 +15,13 @@ import { normalizeHex } from './lib/color'
 import { contrastReport } from './lib/contrast'
 import { buildPaletteDocument, type PaletteDocument } from './lib/export'
 import { parsePaletteImport } from './lib/import'
+import {
+  addSavedPalette,
+  loadSavedPalettes,
+  persistSavedPalettes,
+  removeSavedPalette,
+  type SavedPalette,
+} from './lib/library'
 import { loadImageSource, type LoadedImage } from './lib/image'
 import {
   addPaletteColor,
@@ -56,6 +63,9 @@ export default function App() {
   const [locked, setLocked] = useState<string[]>([])
   const [paletteName, setPaletteName] = useState(
     () => initialShare?.name ?? DEFAULT_PALETTE_NAME,
+  )
+  const [savedPalettes, setSavedPalettes] = useState<SavedPalette[]>(() =>
+    loadSavedPalettes(),
   )
   const [foreground, setForeground] = useState(
     () => initialShare?.foreground ?? DEFAULT_FOREGROUND,
@@ -251,6 +261,45 @@ export default function App() {
     [notify],
   )
 
+  const updateSavedPalettes = useCallback((next: SavedPalette[]) => {
+    setSavedPalettes(next)
+    persistSavedPalettes(next)
+  }, [])
+
+  const handleSavePalette = useCallback(() => {
+    if (palette.length === 0) return
+    const name = paletteName.trim() || DEFAULT_PALETTE_NAME
+    const next = addSavedPalette(savedPalettes, {
+      name,
+      colors: palette.map((color) => color.hex),
+    })
+    updateSavedPalettes(next)
+    notify(`Saved “${name}” in this browser`)
+  }, [palette, paletteName, savedPalettes, updateSavedPalettes, notify])
+
+  const handleLoadSavedPalette = useCallback(
+    (item: SavedPalette) => {
+      const restored = paletteFromHexes(item.colors)
+      if (restored.length === 0) return
+      const pair = pickContrastPair(restored)
+      setPalette(restored)
+      setPaletteName(item.name)
+      setLocked([])
+      setForeground(pair.foreground)
+      setBackground(pair.background)
+      notify(`Loaded “${item.name}”`)
+    },
+    [notify],
+  )
+
+  const handleDeleteSavedPalette = useCallback(
+    (id: string) => {
+      updateSavedPalettes(removeSavedPalette(savedPalettes, id))
+      notify('Removed saved palette')
+    },
+    [savedPalettes, updateSavedPalettes, notify],
+  )
+
   const clearImage = useCallback(() => {
     if (blobUrlRef.current) {
       URL.revokeObjectURL(blobUrlRef.current)
@@ -405,6 +454,10 @@ export default function App() {
               onAddColor={handleAddColor}
               onRemoveColor={handleRemoveColor}
               onCopy={handleCopy}
+              savedPalettes={savedPalettes}
+              onSavePalette={handleSavePalette}
+              onLoadPalette={handleLoadSavedPalette}
+              onDeletePalette={handleDeleteSavedPalette}
             />
           </article>
         </section>
